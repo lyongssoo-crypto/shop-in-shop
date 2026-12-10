@@ -634,6 +634,13 @@
         <button class="btn btn-soft btn-sm" id="btnNewMenu">+ 메뉴</button>
       </div>
       <div id="menuList" style="margin-top:10px;"></div>
+      <div style="margin-top:14px; padding-top:12px; border-top:1.5px solid var(--line);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <strong style="font-size:13.5px;">💳 정액권 · 회원권</strong>
+          <button class="btn btn-soft btn-sm" id="btnNewPassPlan" type="button">+ 정액권</button>
+        </div>
+        <div id="passPlanList"></div>
+      </div>
     </div>
 
     <div class="card">
@@ -1378,6 +1385,31 @@
         </div>
       </div>
     `).join("") : `<div class="empty">선택한 종목의 시술 메뉴가 없어요.<br><b>+ 메뉴 추가</b>로 추가해 보세요.</div>`;
+
+    if (!localStorage.getItem(PREFIX + "passplans_seeded_v1") && !listByPrefix("passplan_").length) {
+      [
+        { id: "pp_20", name: "20만 원권", price: 200000, benefit: "전 시술 정상가 10% 할인 (특가·이벤트 제외)" },
+        { id: "pp_30", name: "30만 원권", price: 300000, benefit: "전 시술 정상가 10% 할인 (특가·이벤트 제외)" },
+        { id: "pp_50", name: "50만 원권", price: 500000, benefit: "전 시술 정상가 10% 할인 (특가·이벤트 제외)" }
+      ].forEach(p => saveItem("passplan_", p));
+      localStorage.setItem(PREFIX + "passplans_seeded_v1", "1");
+    }
+    const passPlans = listByPrefix("passplan_").sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
+    const ppEl = document.getElementById("passPlanList");
+    if (ppEl) {
+      ppEl.innerHTML = passPlans.length ? passPlans.map(p => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--line);">
+          <div>
+            <strong>${p.name}</strong>
+            <div style="font-size:12px; color:var(--muted);">${p.benefit || ""}</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span>${fmtWon(p.price)}</span>
+            <button class="btn btn-soft btn-sm" onclick="window._editPassPlan('${p.id}')">수정</button>
+          </div>
+        </div>
+      `).join("") : `<div style="font-size:12.5px; color:var(--muted); padding:6px 0;">등록된 정액권이 없어요. + 정액권으로 추가해 보세요.</div>`;
+    }
   }
 
   function renderMarketing() {
@@ -2033,6 +2065,37 @@
   window._editMenu = (id) => {
     const m = listByPrefix("menu_").find(x => x.id === id);
     if (m) window._openMenuForm(m);
+  };
+
+  window._openPassPlanForm = (existing) => {
+    const p = existing || { id: "", name: "", price: 200000, benefit: "전 시술 정상가 10% 할인 (특가·이벤트 제외)" };
+    openModal(`
+      <h2>${existing ? "정액권 수정" : "새 정액권 추가"}</h2>
+      <div class="field"><label>정액권 이름</label><input id="fPPName" value="${p.name}" placeholder="예: 30만 원권"></div>
+      <div class="field"><label>결제 금액(원)</label><input type="number" id="fPPPrice" value="${p.price}"></div>
+      <div class="field"><label>혜택 안내</label><input id="fPPBenefit" value="${p.benefit || ""}" placeholder="예: 전 시술 정상가 10% 할인 (특가·이벤트 제외)"></div>
+      <div class="modal-foot">
+        ${existing ? `<button class="btn btn-danger" id="btnDelPP">삭제</button>` : `<button class="btn btn-soft" onclick="document.getElementById('modalBackdrop').classList.remove('open')">닫기</button>`}
+        <button class="btn btn-primary" id="btnSavePP">저장</button>
+      </div>
+    `);
+    if (existing) document.getElementById("btnDelPP").addEventListener("click", () => { removeItem("passplan_", existing.id); closeModal(); render(); showToast("정액권을 삭제했어요."); });
+    document.getElementById("btnSavePP").addEventListener("click", () => {
+      const name = document.getElementById("fPPName").value.trim();
+      if (!name) return showToast("정액권 이름을 입력해 주세요.");
+      saveItem("passplan_", {
+        id: p.id || ("pp_" + uid()),
+        name,
+        price: Number(document.getElementById("fPPPrice").value || 0),
+        benefit: document.getElementById("fPPBenefit").value.trim()
+      });
+      closeModal(); render(); showToast("정액권을 저장했어요.");
+    });
+  };
+  document.getElementById("btnNewPassPlan")?.addEventListener("click", () => window._openPassPlanForm(null));
+  window._editPassPlan = (id) => {
+    const p = listByPrefix("passplan_").find(x => x.id === id);
+    if (p) window._openPassPlanForm(p);
   };
 
   // Templates
