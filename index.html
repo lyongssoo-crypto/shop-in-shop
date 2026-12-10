@@ -1046,6 +1046,10 @@
       if (c.appearance) chips.push(`👗 ${c.appearance}`);
       if (c.personality) chips.push(`💬 성향: ${c.personality}`);
       if (c.talkNote) chips.push(`🗣️ ${c.talkNote}`);
+      const visits = (c.visitHistory || []).slice().sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")));
+      if (visits.length) {
+        chips.push(`📅 방문(${visits.length}회): ${visits.slice(0, 3).map(v => `${v.date}${v.time ? " " + v.time : ""}${v.menu ? " " + v.menu : ""}`).join(" · ")}${visits.length > 3 ? ` 외 ${visits.length - 3}건` : ""}`);
+      }
       if (Number(c.passCount || 0) > 0) chips.push(`🎟️ 횟수권 ${c.passCount}회`);
       if (Number(c.depositBalance || 0) > 0) chips.push(`💳 정액권 ${fmtWon(c.depositBalance)}`);
       if (c.memo) chips.push(`📝 ${c.memo}`);
@@ -1055,7 +1059,7 @@
         <div class="card-head">
           <div>
             <div class="card-title">${c.name}</div>
-            <div class="card-meta">${c.phone || "연락처 없음"} · 최근 ${c.lastVisit || "-"}</div>
+            <div class="card-meta">${c.phone || "연락처 없음"} · ${visits.length ? `총 ${visits.length}회 · ` : ""}최근 ${visits[0]?.date || c.lastVisit || "-"}</div>
           </div>
           ${retouchBadge}
         </div>
@@ -1269,6 +1273,13 @@
           });
           if (!specList.length && matched.lashSpec) specList.push(`속눈썹: ${matched.lashSpec}`);
           if (!specList.length && matched.browSpec) specList.push(`반영구: ${matched.browSpec}`);
+          const mergedVisits = [...(matched.visitHistory || [])];
+          pastVisits.forEach(pv => {
+            if (!mergedVisits.some(mv => mv.date === pv.date && (mv.time || "") === (pv.time || "") && (mv.menu || "") === (pv.menuName || ""))) {
+              mergedVisits.push({ date: pv.date, time: pv.time, menu: pv.menuName, note: pv.memo || "" });
+            }
+          });
+          mergedVisits.sort((x, y) => (y.date + (y.time || "")).localeCompare(x.date + (x.time || "")));
           const rows = [
             specList.length ? `<div><b>시술 차트</b> · ${specList.join(" / ")}</div>` : "",
             matched.ageGender ? `<div><b>나이·성별</b> · ${matched.ageGender}</div>` : "",
@@ -1278,7 +1289,7 @@
             matched.personality ? `<div><b>성향</b> · ${matched.personality}</div>` : "",
             matched.talkNote ? `<div><b>대화내용</b> · ${matched.talkNote}</div>` : "",
             matched.memo ? `<div><b>특이사항</b> · ${matched.memo}</div>` : "",
-            pastVisits.length ? `<div><b>방문이력</b> · ${pastVisits.map(v => `${v.date} ${v.time}(${v.menuName})`).join(", ")}</div>` : (matched.lastVisit ? `<div><b>최근 방문</b> · ${matched.lastVisit}</div>` : "")
+            mergedVisits.length ? `<div><b>전체 방문이력 (${mergedVisits.length}회)</b> · ${mergedVisits.slice(0, 5).map(v => `${v.date}${v.time ? " " + v.time : ""}(${v.menu || "시술"})`).join(", ")}${mergedVisits.length > 5 ? ` 외 ${mergedVisits.length - 5}건` : ""}</div>` : (matched.lastVisit ? `<div><b>최근 방문</b> · ${matched.lastVisit}</div>` : "")
           ].filter(Boolean).join("");
           memoBox.innerHTML = `<div style="font-weight:700; color:var(--primary-deep); margin-bottom:4px;">🔍 기존 고객 메모 · ${matched.name}${matched.phone ? ` (${matched.phone})` : ""}</div>${rows || "<div>등록된 상세 메모가 아직 없어요.</div>"}`;
           memoBox.style.display = "block";
@@ -1398,6 +1409,11 @@
       const cust = listByPrefix("customer_").find(c => c.name === b.customerName);
       if (cust) {
         cust.lastVisit = b.date;
+        const vh = Array.isArray(cust.visitHistory) ? cust.visitHistory.slice() : [];
+        if (!vh.some(v => v.date === b.date && (v.time || "") === (b.time || "") && (v.menu || "") === (b.menuName || ""))) {
+          vh.unshift({ date: b.date, time: b.time || "", menu: b.menuName || "", note: b.memo || "" });
+        }
+        cust.visitHistory = vh;
         if (menu && Number(menu.retouchDays) > 0) {
           cust.retouchDate = addDays(b.date, Number(menu.retouchDays));
         }
@@ -1453,11 +1469,56 @@
       <div class="field"><label>지인여부 · 유입경로</label><input id="fCReferral" value="${c.referral || ""}" placeholder="예: 김OO님 지인 소개 / 당근 / 네이버"></div>
       <div class="field"><label>대화내용 메모</label><textarea id="fCTalk" rows="2" placeholder="다음 달 여행 계획, 좋아하시는 스타일, 개인적인 이야기 등">${c.talkNote || ""}</textarea></div>
       <div class="field"><label>특이사항 메모</label><textarea id="fCMemo" rows="2" placeholder="민감 부위, 알레르기, 선호 스타일 등">${c.memo}</textarea></div>
+      <div class="field">
+        <label>전체 방문 기록 (자동 누적 · 직접 추가 가능)</label>
+        <div style="display:flex; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
+          <input type="date" id="fVDate" value="${todayStr()}" style="flex:1; min-width:120px;">
+          <input type="time" id="fVTime" value="14:00" style="width:98px;">
+          <input id="fVMenu" placeholder="시술/메모" style="flex:1; min-width:110px;">
+          <button type="button" class="btn btn-soft btn-sm" id="btnAddVisit">+ 추가</button>
+        </div>
+        <div id="custVisitList" style="display:flex; flex-direction:column; gap:4px; max-height:140px; overflow:auto;"></div>
+      </div>
       <div class="modal-foot">
         ${existing ? `<button class="btn btn-danger" id="btnDelC">삭제</button>` : `<button class="btn btn-soft" onclick="document.getElementById('modalBackdrop').classList.remove('open')">닫기</button>`}
         <button class="btn btn-primary" id="btnSaveC">저장</button>
       </div>
     `);
+    let visitArr = Array.isArray(c.visitHistory) ? c.visitHistory.slice() : [];
+    if (!visitArr.length && c.lastVisit) {
+      visitArr.push({ date: c.lastVisit, time: "", menu: "방문 기록", note: "" });
+    }
+    function renderVisitList() {
+      const box = document.getElementById("custVisitList");
+      if (!box) return;
+      visitArr.sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")));
+      if (!visitArr.length) {
+        box.innerHTML = `<div style="font-size:12px; color:var(--muted);">아직 방문 기록이 없어요.</div>`;
+        return;
+      }
+      box.innerHTML = visitArr.map((v, i) => `
+        <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:5px 9px; font-size:12.5px;">
+          <span><b>${v.date}</b>${v.time ? ` ${v.time}` : ""}${v.menu ? ` · ${v.menu}` : ""}${v.note ? ` (${v.note})` : ""}</span>
+          <button type="button" class="btn btn-soft btn-sm" style="padding:2px 7px;" onclick="window._delVisitIdx(${i})">×</button>
+        </div>
+      `).join("");
+    }
+    window._delVisitIdx = (idx) => { visitArr.splice(idx, 1); renderVisitList(); };
+    document.getElementById("btnAddVisit")?.addEventListener("click", () => {
+      const d = document.getElementById("fVDate").value;
+      if (!d) return;
+      visitArr.unshift({
+        date: d,
+        time: document.getElementById("fVTime").value || "",
+        menu: document.getElementById("fVMenu").value.trim() || "방문",
+        note: ""
+      });
+      document.getElementById("fVMenu").value = "";
+      if (d > (document.getElementById("fCLast").value || "")) document.getElementById("fCLast").value = d;
+      renderVisitList();
+    });
+    renderVisitList();
+
     document.getElementById("btnDelC")?.addEventListener("click", () => {
       removeItem("customer_", c.id); closeModal(); render(); showToast("고객 차트를 삭제했어요.");
     });
@@ -1468,6 +1529,8 @@
       document.querySelectorAll(".cust-chart-input").forEach(inp => {
         nextSpecs[inp.dataset.cat] = inp.value.trim();
       });
+      visitArr.sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")));
+      const lastD = visitArr[0]?.date || document.getElementById("fCLast").value;
       saveItem("customer_", {
         id: c.id || uid(),
         name,
@@ -1475,7 +1538,8 @@
         lashSpec: nextSpecs.lash ?? c.lashSpec ?? "",
         browSpec: nextSpecs.brow ?? c.browSpec ?? "",
         chartSpecs: nextSpecs,
-        lastVisit: document.getElementById("fCLast").value,
+        lastVisit: lastD,
+        visitHistory: visitArr,
         retouchDate: document.getElementById("fCRetouch").value,
         passCount: Number(document.getElementById("fCPass").value || 0),
         depositBalance: Number(document.getElementById("fCDep").value || 0),
@@ -1500,6 +1564,9 @@
     if (!c || Number(c.passCount || 0) <= 0) return;
     c.passCount = Number(c.passCount) - 1;
     c.lastVisit = todayStr();
+    const vh = Array.isArray(c.visitHistory) ? c.visitHistory.slice() : [];
+    vh.unshift({ date: c.lastVisit, time: "", menu: "횟수권 1회 차감", note: "" });
+    c.visitHistory = vh;
     saveItem("customer_", c);
     render(); showToast(`${c.name}님 횟수권 1회 차감 (남은 횟수 ${c.passCount}회)`);
   };
