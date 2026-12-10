@@ -445,7 +445,7 @@
       <div class="stat-sub" id="statMonthCount">0건 정산</div>
     </div>
     <div class="stat-card">
-      <div class="stat-label">리터치 임박</div>
+      <div class="stat-label" id="statRetouchLabel">리터치 임박</div>
       <div class="stat-val" id="statRetouchDue">0명</div>
       <div class="stat-sub">7일 이내</div>
     </div>
@@ -480,7 +480,7 @@
     </div>
     <div class="pill-row" id="custFilterRow">
       <button class="pill active" data-cfilter="all">전체 고객</button>
-      <button class="pill" data-cfilter="retouch">리터치 임박</button>
+      <button class="pill" data-cfilter="retouch" id="custFilterRetouch">리터치 임박</button>
       <button class="pill" data-cfilter="pass">정액권·횟수권</button>
     </div>
     <div id="customerList" class="grid-2"></div>
@@ -925,6 +925,11 @@
     document.getElementById("statMonthSales").textContent = fmtWon(sum);
     document.getElementById("statMonthCount").textContent = `${sales.length}건 정산`;
 
+    const revisitWord = getShopCats(getShopInfo()).includes("brow") ? "리터치" : "재방문";
+    document.getElementById("statRetouchLabel").textContent = `${revisitWord} 임박`;
+    const filterRetouchBtn = document.getElementById("custFilterRetouch");
+    if (filterRetouchBtn) filterRetouchBtn.textContent = `${revisitWord} 임박`;
+
     const customers = listByPrefix("customer_");
     const dueCount = customers.filter(c => {
       if (!c.retouchDate) return false;
@@ -1010,11 +1015,12 @@
       return;
     }
 
+    const revisitWord = getShopCats(getShopInfo()).includes("brow") ? "리터치" : "재방문";
     el.innerHTML = list.map(c => {
       let retouchBadge = "";
       if (c.retouchDate) {
         const d = diffDays(today, c.retouchDate);
-        const label = d === 0 ? "오늘 리터치" : d > 0 ? `리터치 D-${d}` : `리터치 ${Math.abs(d)}일 지남`;
+        const label = d === 0 ? `오늘 ${revisitWord}` : d > 0 ? `${revisitWord} D-${d}` : `${revisitWord} ${Math.abs(d)}일 지남`;
         retouchBadge = `<span class="tag tag-retouch">${label}</span>`;
       }
       const chips = [];
@@ -1044,7 +1050,7 @@
         ${chips.length ? `<div class="chip-row">${chips.map(x => `<span class="chip">${x}</span>`).join("")}</div>` : ""}
         <div class="card-actions">
           ${Number(c.passCount || 0) > 0 ? `<button class="btn btn-sage btn-sm" onclick="window._usePass('${c.id}')">횟수권 -1</button>` : ""}
-          ${c.retouchDate ? `<button class="btn btn-soft btn-sm" onclick="window._copyRetouchMsg('${c.id}')">💬 리터치 안내</button>` : ""}
+          ${c.retouchDate ? `<button class="btn btn-soft btn-sm" onclick="window._copyRetouchMsg('${c.id}')">💬 ${revisitWord} 안내</button>` : ""}
           <button class="btn btn-soft btn-sm" onclick="window._editCustomer('${c.id}')">차트 수정</button>
         </div>
       </div>`;
@@ -1110,12 +1116,13 @@
       }).join("") + `<button class="btn btn-soft btn-sm" type="button" onclick="window._copyAftercare('location')">📍 오시는 길 안내</button>`;
     }
 
+    const revisitWord = getShopCats(getShopInfo()).includes("brow") ? "리터치" : "재방문 권장";
     const menus = listByPrefix("menu_");
     document.getElementById("menuList").innerHTML = menus.map(m => `
       <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--line);">
         <div>
           <strong>${m.name}</strong>
-          <div style="font-size:12px; color:var(--muted);">${m.category} · 리터치 ${m.retouchDays || 0}일</div>
+          <div style="font-size:12px; color:var(--muted);">${m.category} · ${revisitWord} ${m.retouchDays || 0}일</div>
         </div>
         <div style="display:flex; align-items:center; gap:8px;">
           <span>${fmtWon(m.price)}</span>
@@ -1346,7 +1353,7 @@
       ${chartFieldsHtml}
       <div class="field-2">
         <div class="field"><label>최근 방문일</label><input type="date" id="fCLast" value="${c.lastVisit}"></div>
-        <div class="field"><label>리터치 예정일</label><input type="date" id="fCRetouch" value="${c.retouchDate}"></div>
+        <div class="field"><label>${activeCats.includes("brow") ? "리터치 예정일" : "다음 방문 권장일"}</label><input type="date" id="fCRetouch" value="${c.retouchDate}"></div>
       </div>
       <div class="field-2">
         <div class="field"><label>남은 횟수권(회)</label><input type="number" id="fCPass" value="${c.passCount || 0}"></div>
@@ -1401,7 +1408,12 @@
     const c = listByPrefix("customer_").find(x => x.id === id);
     if (!c) return;
     const shop = getShopInfo();
-    copyText(`[${shop.name} 리터치 안내]\n${c.name}님 안녕하세요! 시술 후 리터치 예정일(${c.retouchDate})이 다가와 안내드려요.\n편하신 날짜·시간 알려주시면 일정 잡아 드릴게요 :)`);
+    const isBrow = getShopCats(shop).includes("brow");
+    if (isBrow) {
+      copyText(`[${shop.name} 리터치 안내]\n${c.name}님 안녕하세요! 시술 후 리터치 예정일(${c.retouchDate})이 다가와 안내드려요.\n편하신 날짜·시간 알려주시면 일정 잡아 드릴게요 :)`);
+    } else {
+      copyText(`[${shop.name} 재방문 안내]\n${c.name}님 안녕하세요! 시술 관리 주기가 다가와(${c.retouchDate}) 안내드려요.\n편하신 날짜·시간 알려주시면 예약 잡아 드릴게요 :)`);
+    }
   };
 
   // Sales Actions
@@ -1529,7 +1541,7 @@
     const shop = getShopInfo();
     const cats = getShopCats(shop);
     const activeCats = cats.length ? cats : ["lash", "brow"];
-    const catNames = [...new Set([...activeCats.map(k => BEAUTY_PRESETS[k].label), "리터치", "기타"])];
+    const catNames = [...new Set([...activeCats.map(k => BEAUTY_PRESETS[k].label), ...(activeCats.includes("brow") ? ["리터치"] : []), "기타"])];
     const m = existing || { id: "", name: "", price: 50000, retouchDays: 28, category: catNames[0] };
     if (m.category && !catNames.includes(m.category)) catNames.unshift(m.category);
     openModal(`
@@ -1539,7 +1551,7 @@
         <div class="field"><label>분류</label><select id="fMCat">${catNames.map(cn => `<option ${m.category===cn?"selected":""}>${cn}</option>`).join("")}</select></div>
         <div class="field"><label>기본 금액(원)</label><input type="number" id="fMPrice" value="${m.price}"></div>
       </div>
-      <div class="field"><label>리터치 권장 주기(일, 없으면 0)</label><input type="number" id="fMDays" value="${m.retouchDays || 0}"></div>
+      <div class="field"><label>${activeCats.includes("brow") ? "리터치" : "재방문"} 권장 주기(일, 없으면 0)</label><input type="number" id="fMDays" value="${m.retouchDays || 0}"></div>
       <div class="modal-foot">
         ${existing ? `<button class="btn btn-danger" id="btnDelM">삭제</button>` : `<button class="btn btn-soft" onclick="document.getElementById('modalBackdrop').classList.remove('open')">닫기</button>`}
         <button class="btn btn-primary" id="btnSaveM">저장</button>
