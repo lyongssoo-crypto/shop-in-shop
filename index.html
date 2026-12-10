@@ -279,6 +279,19 @@
   .bar-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
   .bar-track { height: 8px; border-radius: 999px; background: var(--surface-soft); overflow: hidden; }
   .bar-fill { height: 100%; border-radius: 999px; background: var(--accent); }
+  .sales-chart { display: flex; align-items: flex-end; gap: 6px; height: 132px; padding: 14px 4px 4px; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
+  .sc-col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+  .sc-amt { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .sc-bar-wrap { width: 100%; max-width: 28px; flex: 1; display: flex; align-items: flex-end; justify-content: center; background: var(--surface-soft); border-radius: 6px 6px 0 0; overflow: hidden; }
+  .sc-bar { width: 100%; background: var(--accent); opacity: 0.72; border-radius: 6px 6px 0 0; min-height: 2px; transition: height .2s; }
+  .sc-col.is-cur .sc-bar { opacity: 1; }
+  .sc-lbl { font-size: 11px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+  .sc-col.is-cur .sc-lbl { color: var(--accent); }
+  .sales-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+  .sales-table th, .sales-table td { padding: 7px 6px; border-bottom: 1px solid var(--line); }
+  .sales-table th { color: var(--muted); font-weight: 600; font-size: 12px; text-align: left; }
+  .sales-table td.num, .sales-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .sales-table tr.total-row td { font-weight: 700; border-bottom: none; border-top: 1.5px solid var(--line); }
 
   .tab-panel { display: none; }
   .tab-panel.active { display: block; }
@@ -488,10 +501,24 @@
 
   <!-- TAB 3: 매출 -->
   <section class="tab-panel" id="tab-sales">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <strong style="font-size:15px;">이달 매출 현황</strong>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
+      <div class="pill-row" id="salesPeriodRow" style="margin-bottom:0;">
+        <button class="pill" data-speriod="day">일간</button>
+        <button class="pill" data-speriod="week">주간</button>
+        <button class="pill active" data-speriod="month">월간</button>
+        <button class="pill" data-speriod="year">연간</button>
+      </div>
       <button class="btn btn-primary btn-sm" id="btnNewSale">+ 매출 추가</button>
     </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <button class="btn btn-soft btn-sm" id="btnSalesPrev">◀ 이전</button>
+      <strong id="salesPeriodTitle" style="font-size:14px;">이번 달</strong>
+      <div style="display:flex; gap:4px;">
+        <button class="btn btn-soft btn-sm" id="btnSalesNow">오늘</button>
+        <button class="btn btn-soft btn-sm" id="btnSalesNext">다음 ▶</button>
+      </div>
+    </div>
+    <div class="card" id="salesChartCard"></div>
     <div class="card" id="salesBreakdownCard"></div>
     <div id="salesList"></div>
   </section>
@@ -839,7 +866,9 @@
     channelFilter: "all",
     custFilter: "all",
     custQuery: "",
-    reviewFilter: "all"
+    reviewFilter: "all",
+    salesPeriod: "month",
+    salesOffset: 0
   };
 
   // Navigation
@@ -1073,16 +1102,142 @@
     }).join("");
   }
 
+  document.getElementById("salesPeriodRow")?.addEventListener("click", (e) => {
+    const p = e.target.closest(".pill");
+    if (!p) return;
+    state.salesPeriod = p.dataset.speriod;
+    state.salesOffset = 0;
+    document.querySelectorAll("#salesPeriodRow .pill").forEach(x => x.classList.toggle("active", x === p));
+    renderSales();
+  });
+  document.getElementById("btnSalesPrev")?.addEventListener("click", () => { state.salesOffset -= 1; renderSales(); });
+  document.getElementById("btnSalesNext")?.addEventListener("click", () => { state.salesOffset += 1; renderSales(); });
+  document.getElementById("btnSalesNow")?.addEventListener("click", () => { state.salesOffset = 0; renderSales(); });
+
   function renderSales() {
-    const ym = todayStr().slice(0, 7);
-    const sales = listByPrefix("sale_").filter(s => (s.date || "").startsWith(ym)).sort((a, b) => b.date.localeCompare(a.date));
-    const total = sales.reduce((acc, s) => acc + Number(s.amount || 0), 0);
+    const allSales = listByPrefix("sale_");
+    const period = state.salesPeriod || "month";
+    const off = state.salesOffset || 0;
+    const now = new Date();
+    const pad2 = n => String(n).padStart(2, "0");
+    const fmtDate = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    const shortAmt = v => v >= 10000 ? `${Math.round(v / 1000) / 10}만` : (v > 0 ? `${Math.round(v / 1000)}천` : "");
+
+    let title = "";
+    let filtered = [];
+    let buckets = [];
+
+    if (period === "day") {
+      const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + off);
+      const tStr = fmtDate(target);
+      title = `${tStr} (일간)`;
+      filtered = allSales.filter(s => s.date === tStr);
+      for (let i = -6; i <= 0; i++) {
+        const d = new Date(target.getFullYear(), target.getMonth(), target.getDate() + i);
+        const ds = fmtDate(d);
+        const daySales = allSales.filter(s => s.date === ds);
+        buckets.push({
+          label: `${d.getMonth() + 1}/${d.getDate()}`,
+          sum: daySales.reduce((a, s) => a + Number(s.amount || 0), 0),
+          count: daySales.length,
+          isCur: i === 0
+        });
+      }
+    } else if (period === "week") {
+      const dow = (now.getDay() + 6) % 7;
+      const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow + off * 7);
+      const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+      const monStr = fmtDate(mon), sunStr = fmtDate(sun);
+      title = `${monStr.slice(5)} ~ ${sunStr.slice(5)} (주간)`;
+      filtered = allSales.filter(s => s.date >= monStr && s.date <= sunStr);
+      const dayNames = ["월", "화", "수", "목", "금", "토", "일"];
+      const todayS = todayStr();
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
+        const ds = fmtDate(d);
+        const daySales = filtered.filter(s => s.date === ds);
+        buckets.push({
+          label: `${dayNames[i]}(${d.getDate()})`,
+          sum: daySales.reduce((a, s) => a + Number(s.amount || 0), 0),
+          count: daySales.length,
+          isCur: ds === todayS
+        });
+      }
+    } else if (period === "month") {
+      const mDate = new Date(now.getFullYear(), now.getMonth() + off, 1);
+      const ym = `${mDate.getFullYear()}-${pad2(mDate.getMonth() + 1)}`;
+      title = `${mDate.getFullYear()}년 ${mDate.getMonth() + 1}월 (월간)`;
+      filtered = allSales.filter(s => (s.date || "").startsWith(ym));
+      const daysInMonth = new Date(mDate.getFullYear(), mDate.getMonth() + 1, 0).getDate();
+      const ranges = [[1, 7], [8, 14], [15, 21], [22, 28], [29, daysInMonth]];
+      const curDay = (mDate.getFullYear() === now.getFullYear() && mDate.getMonth() === now.getMonth()) ? now.getDate() : -1;
+      ranges.forEach(([sD, eD], idx) => {
+        if (sD > daysInMonth) return;
+        const wkSales = filtered.filter(s => { const dd = Number((s.date || "").slice(8, 10)); return dd >= sD && dd <= eD; });
+        buckets.push({
+          label: `${idx + 1}주(${sD}~${eD})`,
+          sum: wkSales.reduce((a, s) => a + Number(s.amount || 0), 0),
+          count: wkSales.length,
+          isCur: curDay >= sD && curDay <= eD
+        });
+      });
+    } else {
+      const yr = String(now.getFullYear() + off);
+      title = `${yr}년 (연간)`;
+      filtered = allSales.filter(s => (s.date || "").startsWith(yr + "-"));
+      const curM = (Number(yr) === now.getFullYear()) ? (now.getMonth() + 1) : -1;
+      for (let m = 1; m <= 12; m++) {
+        const ym = `${yr}-${pad2(m)}`;
+        const mSales = filtered.filter(s => (s.date || "").startsWith(ym));
+        buckets.push({
+          label: `${m}월`,
+          sum: mSales.reduce((a, s) => a + Number(s.amount || 0), 0),
+          count: mSales.length,
+          isCur: m === curM
+        });
+      }
+    }
+
+    document.getElementById("salesPeriodTitle").textContent = title;
+    filtered.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    const total = filtered.reduce((acc, s) => acc + Number(s.amount || 0), 0);
+    const maxVal = Math.max(...buckets.map(b => b.sum), 1);
+
+    const chartCard = document.getElementById("salesChartCard");
+    if (chartCard) {
+      const bucketSum = buckets.reduce((a, b) => a + b.sum, 0);
+      const bucketCnt = buckets.reduce((a, b) => a + b.count, 0);
+      chartCard.innerHTML = `
+        <div class="card-head" style="margin-bottom:4px;">
+          <div class="card-title">${title} 매출 그래프 · 표</div>
+          <strong>${fmtWon(total)} (${filtered.length}건)</strong>
+        </div>
+        <div class="sales-chart">
+          ${buckets.map(b => {
+            const h = b.sum > 0 ? Math.max(8, Math.round((b.sum / maxVal) * 100)) : 2;
+            return `<div class="sc-col ${b.isCur ? "is-cur" : ""}">
+              <div class="sc-amt">${shortAmt(b.sum)}</div>
+              <div class="sc-bar-wrap"><div class="sc-bar" style="height:${h}%"></div></div>
+              <div class="sc-lbl">${b.label.replace(/\(.*\)/, "")}</div>
+            </div>`;
+          }).join("")}
+        </div>
+        <table class="sales-table">
+          <thead><tr><th>구간</th><th class="num">건수</th><th class="num">매출액</th></tr></thead>
+          <tbody>
+            ${buckets.map(b => `<tr><td>${b.label}</td><td class="num">${b.count}건</td><td class="num">${fmtWon(b.sum)}</td></tr>`).join("")}
+            <tr class="total-row"><td>합계</td><td class="num">${bucketCnt}건</td><td class="num">${fmtWon(bucketSum)}</td></tr>
+          </tbody>
+        </table>
+      `;
+    }
+
     const methods = { "카드": 0, "계좌이체": 0, "현금": 0, "정액권": 0 };
-    sales.forEach(s => { methods[s.method || "카드"] = (methods[s.method || "카드"] || 0) + Number(s.amount || 0); });
+    filtered.forEach(s => { methods[s.method || "카드"] = (methods[s.method || "카드"] || 0) + Number(s.amount || 0); });
 
     const bd = document.getElementById("salesBreakdownCard");
     bd.innerHTML = `
-      <div class="card-title" style="margin-bottom:10px;">${ym} 합계 · ${fmtWon(total)}</div>
+      <div class="card-title" style="margin-bottom:10px;">결제수단별 합계 · ${fmtWon(total)}</div>
       ${Object.entries(methods).map(([k, v]) => {
         const pct = total ? Math.round((v / total) * 100) : 0;
         return `<div class="bar-row">
@@ -1093,11 +1248,11 @@
     `;
 
     const el = document.getElementById("salesList");
-    if (!sales.length) {
-      el.innerHTML = `<div class="empty">이번 달 매출 기록이 아직 없어요.<br>예약을 <b>시술완료</b>로 누르거나 <b>+ 매출 추가</b>를 눌러 보세요.</div>`;
+    if (!filtered.length) {
+      el.innerHTML = `<div class="empty">이 기간의 매출 기록이 아직 없어요.<br>예약을 <b>시술완료</b>로 누르거나 <b>+ 매출 추가</b>를 눌러 보세요.</div>`;
       return;
     }
-    el.innerHTML = sales.map(s => `
+    el.innerHTML = filtered.map(s => `
       <div class="card">
         <div class="card-head">
           <div>
