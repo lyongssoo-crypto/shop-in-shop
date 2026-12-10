@@ -810,6 +810,34 @@
     if (shop.category && BEAUTY_PRESETS[shop.category]) return [shop.category];
     return [];
   }
+  function getMenuCatKey(m) {
+    if (m.catKey && BEAUTY_PRESETS[m.catKey]) return m.catKey;
+    const id = m.id || "";
+    if (/^m_lash/.test(id)) return "lash";
+    if (/^m_(brow|eyeline|lip|retouch)/.test(id)) return "brow";
+    if (/^m_nail/.test(id)) return "nail";
+    if (/^m_skin/.test(id)) return "skin";
+    if (/^m_hair/.test(id)) return "hair";
+    if (/^m_wax/.test(id)) return "waxing";
+    if (/^m_mk/.test(id)) return "makeup";
+    const c = (m.category || "") + " " + (m.name || "");
+    if (/속눈썹|래쉬|펌/.test(c)) return "lash";
+    if (/반영구|자연눈썹|아이라인|입술|리터치/.test(c)) return "brow";
+    if (/네일|패디|젤/.test(c)) return "nail";
+    if (/피부|에스테틱|필링/.test(c)) return "skin";
+    if (/헤어|미용|커트|염색/.test(c)) return "hair";
+    if (/왁싱|브라질리언/.test(c)) return "waxing";
+    if (/메이크업|퍼스널컬러/.test(c)) return "makeup";
+    return "other";
+  }
+  function getActiveMenus() {
+    const cats = getShopCats(getShopInfo());
+    const activeCats = cats.length ? cats : ["lash", "brow"];
+    return listByPrefix("menu_").filter(m => {
+      const k = getMenuCatKey(m);
+      return k === "other" || activeCats.includes(k);
+    });
+  }
 
   // Storage helpers (key-per-item)
   function getShopInfo() {
@@ -1288,8 +1316,8 @@
     }
 
     const revisitWord = getShopCats(getShopInfo()).includes("brow") ? "리터치" : "재방문 권장";
-    const menus = listByPrefix("menu_");
-    document.getElementById("menuList").innerHTML = menus.map(m => `
+    const menus = getActiveMenus();
+    document.getElementById("menuList").innerHTML = menus.length ? menus.map(m => `
       <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--line);">
         <div>
           <strong>${m.name}</strong>
@@ -1300,14 +1328,14 @@
           <button class="btn btn-soft btn-sm" onclick="window._editMenu('${m.id}')">수정</button>
         </div>
       </div>
-    `).join("");
+    `).join("") : `<div class="empty">선택한 종목의 시술 메뉴가 없어요.<br><b>+ 메뉴 추가</b>로 추가해 보세요.</div>`;
   }
 
   function renderMarketing() {
     const shop = getShopInfo();
     const cats = getShopCats(shop);
     const activeCats = cats.length ? cats : ["lash", "brow"];
-    const menus = listByPrefix("menu_");
+    const menus = getActiveMenus();
     const blogMenuEl = document.getElementById("blogMenu");
     if (blogMenuEl) {
       const prevVal = blogMenuEl.value;
@@ -1319,7 +1347,12 @@
       blogPtEl.placeholder = BEAUTY_PRESETS[activeCats[0]]?.chartPlaceholder || "예: 자연스럽고 깔끔한 디자인";
     }
 
-    let list = listByPrefix("review_").sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    let list = listByPrefix("review_").filter(r => {
+      const rCats = Array.isArray(r.cats) && r.cats.length
+        ? r.cats
+        : (/^(nv_|dg_)/.test(r.id || "") ? ["lash", "brow"] : null);
+      return !rCats || rCats.some(c => activeCats.includes(c));
+    }).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
     if (state.reviewFilter === "pending") list = list.filter(r => !r.replied);
     else if (state.reviewFilter === "네이버" || state.reviewFilter === "당근") list = list.filter(r => r.channel === state.reviewFilter);
 
@@ -1362,7 +1395,7 @@
 
   // Booking Actions
   window._openBookingForm = (existing) => {
-    const menus = listByPrefix("menu_");
+    const menus = getActiveMenus();
     const b = existing || { id: "", channel: "네이버", customerName: "", phone: "", date: todayStr(), time: "11:00", menuId: menus[0]?.id || "", menuName: menus[0]?.name || "", price: menus[0]?.price || 0, status: "예약중", memo: "" };
     openModal(`
       <h2>${existing ? "예약 수정" : "새 예약 등록"}</h2>
@@ -1619,7 +1652,7 @@
       waxing: ["브라질리언 · 하드왁스", "페이스 · 인중", "아이브로우 왁싱", "바디 왁싱"],
       makeup: ["데일리 메이크업", "혼주 · 행사 메이크업", "퍼스널컬러 진단"]
     };
-    const allMenus = listByPrefix("menu_");
+    const allMenus = getActiveMenus();
     const chartFieldsHtml = activeCats.map(k => {
       const p = BEAUTY_PRESETS[k];
       const val = specs[k] ?? (k === "lash" ? c.lashSpec : k === "brow" ? c.browSpec : "");
@@ -1780,7 +1813,7 @@
 
   // Sales Actions
   document.getElementById("btnNewSale").addEventListener("click", () => {
-    const menus = listByPrefix("menu_");
+    const menus = getActiveMenus();
     openModal(`
       <h2>매출 직접 추가</h2>
       <div class="field"><label>날짜</label><input type="date" id="fSDate" value="${todayStr()}"></div>
@@ -1888,11 +1921,15 @@
         name: document.getElementById("fCatShopName").value.trim() || "내 뷰티샵"
       };
       saveShopInfo(nextShop);
-      if (document.getElementById("fCatReplaceMenus").checked) {
-        const existingMenus = listByPrefix("menu_");
-        const hasMenu = (m) => existingMenus.some(em => em.id === m.id || em.name === m.name);
-        pickedArr.forEach(k => (BEAUTY_PRESETS[k]?.menus || []).forEach(m => { if (!hasMenu(m)) saveItem("menu_", m); }));
-      }
+      const existingMenus = listByPrefix("menu_");
+      const hasMenu = (m) => existingMenus.some(em => em.id === m.id || em.name === m.name);
+      const replaceChecked = document.getElementById("fCatReplaceMenus").checked;
+      pickedArr.forEach(k => {
+        const hasCatMenu = existingMenus.some(em => getMenuCatKey(em) === k);
+        if (replaceChecked || !hasCatMenu) {
+          (BEAUTY_PRESETS[k]?.menus || []).forEach(m => { if (!hasMenu(m)) saveItem("menu_", { ...m, catKey: k }); });
+        }
+      });
       closeModal();
       render();
       showToast(`${pickedArr.map(k => BEAUTY_PRESETS[k].label).join(" · ")} 모드로 설정했어요!`);
@@ -2033,6 +2070,7 @@
         customerName: document.getElementById("fRName").value.trim() || "방문 고객",
         menuName: document.getElementById("fRMenu").value.trim(),
         content,
+        cats: getShopCats(getShopInfo()),
         replied: false,
         replyDraft: ""
       });
@@ -2108,7 +2146,7 @@
       { id: "dg_siso_261110", customerName: "시소", channel: "당근", stars: 5, date: "2026-11-10", menuName: "속눈썹 펌", content: "눈매랑 속눈썹 상태에 맞춰서 꼼꼼하게 해주셨어요! 너무 만족합니다! 공간도 아늑하고 라디오 소리에 편한하게 잠들고 시술 받았습니당 또 펌하고 에센스도 주시고 관리팁까지~추천드립니당", replyDraft: "", replied: false },
       { id: "dg_dyang_261110", customerName: "댱끈", channel: "당근", stars: 5, date: "2026-11-10", menuName: "[포트폴리오 모델] 속눈썹 펌", content: "너무 잘해주셨어요 바짯 올라가는거 좋아한다고 말씀드렸는데! 진짜 잘나온 것 같아요 그리고 엄청 피곤한 상태로 방문해서 좀 자고싶었는데 아무 불편감 없이 너무 편하게 잘해주시고 굉장히 친절하셔서 너무 감사했어요", replyDraft: "", replied: false }
     ];
-    initReviews.forEach(r => saveItem("review_", r));
+    initReviews.forEach(r => saveItem("review_", { ...r, cats: ["lash", "brow"] }));
     localStorage.setItem("sb_reviews_seeded_v1", "1");
   }
 
