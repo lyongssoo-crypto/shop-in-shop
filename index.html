@@ -475,7 +475,7 @@
   <!-- TAB 2: 고객 차트 -->
   <section class="tab-panel" id="tab-customers">
     <div style="display:flex; gap:8px; margin-bottom:10px;">
-      <input class="search-box" style="margin-bottom:0;" id="custSearch" placeholder="이름, 연락처, 컬/색소 메모 검색">
+      <input class="search-box" style="margin-bottom:0;" id="custSearch" placeholder="이름, 연락처, 시술 차트·메모 검색">
       <button class="btn btn-primary btn-sm" style="flex-shrink:0;" id="btnNewCust">+ 고객</button>
     </div>
     <div class="pill-row" id="custFilterRow">
@@ -523,7 +523,7 @@
             </select>
           </div>
         </div>
-        <div class="field"><label>오늘 강조할 포인트 (컬, 색소, 고객 고민 등)</label><input id="blogPoint" placeholder="예: 짝눈 교정 C컬 10mm, 자연스러운 결 표현"></div>
+        <div class="field"><label>오늘 강조할 포인트 (시술 디테일, 고객 고민 등)</label><input id="blogPoint" placeholder="예: 자연스럽고 깔끔한 디자인"></div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn btn-primary btn-sm" id="btnGenBlog">블로그 초안 만들기</button>
           <button type="button" class="btn btn-soft btn-sm" id="btnPolishDraft">💬 초안 다듬기</button>
@@ -575,11 +575,7 @@
     <div class="card">
       <div class="card-title">카톡 안내 문구 바로 복사</div>
       <div class="card-meta" style="margin-bottom:10px;">터치하면 클립보드에 바로 복사됩니다.</div>
-      <div style="display:flex; flex-wrap:wrap; gap:8px;">
-        <button class="btn btn-soft btn-sm" data-tpl="lash_after">👁️ 속눈썹 주의사항</button>
-        <button class="btn btn-soft btn-sm" data-tpl="brow_after">✨ 반영구 주의사항</button>
-        <button class="btn btn-soft btn-sm" data-tpl="location">📍 오시는 길 안내</button>
-      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;" id="tplBtns"></div>
     </div>
 
     <div class="card">
@@ -680,6 +676,9 @@
       icon: "👁️",
       desc: "연장 · 펌 · 케어",
       tags: "#속눈썹연장 #속눈썹펌",
+      chartLabel: "속눈썹 차트 (컬 · 두께 · 길이)",
+      chartPlaceholder: "예: C컬 0.15mm 9-10-11mm",
+      aftercare: (name) => `[${name} 속눈썹 시술 후 주의사항]\n- 시술 당일 4~5시간은 물 세안·사우나를 피해 주세요.\n- 눈을 비비거나 유분기 많은 오일 클렌징은 유지력을 떨어뜨립니다.\n- 전용 브러쉬로 가볍게 빗어 주시면 예쁘게 유지돼요 :)`,
       menus: [
         { id: "m_lash_ext", name: "속눈썹 연장 (자연모)", price: 50000, retouchDays: 28, category: "속눈썹" },
         { id: "m_lash_perm", name: "속눈썹 펌 (케라틴)", price: 40000, retouchDays: 35, category: "속눈썹" }
@@ -690,6 +689,9 @@
       icon: "✏️",
       desc: "눈썹 · 아이라인 · 입술",
       tags: "#반영구눈썹 #아이라인반영구",
+      chartLabel: "반영구 차트 (부위 · 색소 · 니들)",
+      chartPlaceholder: "예: 자연눈썹 · 다크브라운+카키 7:3",
+      aftercare: (name) => `[${name} 반영구 시술 후 주의사항]\n- 시술 후 3~5일간 시술 부위에 물·화장품이 닿지 않게 주의해 주세요.\n- 각질이 올라와도 절대 손으로 떼지 마시고 자연 탈각되도록 두세요.\n- 일주일간 사우나·수영·과도한 음주는 피해 주세요.\n- 리터치는 탈각이 끝난 약 4~5주 뒤가 가장 좋습니다 :)`,
       menus: [
         { id: "m_brow", name: "자연눈썹 반영구", price: 150000, retouchDays: 35, category: "반영구" },
         { id: "m_eyeline", name: "아이라인 반영구", price: 120000, retouchDays: 35, category: "반영구" },
@@ -702,12 +704,15 @@
       icon: "💅",
       desc: "젤네일 · 패디 · 이달의아트",
       tags: "#젤네일 #네일아트 #패디큐어",
+      chartLabel: "네일 차트 (쉐입 · 컬러 · 아트)",
+      chartPlaceholder: "예: 오발 쉐입 · 시럽 베이지 · 자석 포인트",
+      aftercare: (name) => `[${name} 네일 시술 후 주의사항]\n- 시술 당일 뜨거운 물·사우나 장시간 노출은 유지력을 떨어뜨릴 수 있어요.\n- 손톱 끝으로 캔을 따거나 긁는 행동은 피해 주세요.\n- 젤 제거는 손톱 손상을 막기 위해 꼭 샵에서 쏙오프 받으시는 걸 권장해요 :)`,
       menus: [
-        { id: "m_nail_gel", name: "젤 네일 (원컬러)", price: 45000, retouchDays: 21, category: "네일" },
-        { id: "m_nail_pedi", name: "젤 패디 (원컬러)", price: 55000, retouchDays: 28, category: "패디" },
-        { id: "m_nail_art", name: "이달의 아트", price: 75000, retouchDays: 21, category: "아트" },
-        { id: "m_nail_off", name: "젤 제거 (자샵/타샵)", price: 10000, retouchDays: 0, category: "케어" },
-        { id: "m_nail_care", name: "손톱 케어 · 영양", price: 25000, retouchDays: 14, category: "케어" }
+        { id: "m_nail_gel", name: "젤 네일 (원컬러)", price: 45000, retouchDays: 21, category: "네일아트" },
+        { id: "m_nail_pedi", name: "젤 패디 (원컬러)", price: 55000, retouchDays: 28, category: "네일아트" },
+        { id: "m_nail_art", name: "이달의 아트", price: 75000, retouchDays: 21, category: "네일아트" },
+        { id: "m_nail_off", name: "젤 제거 (자샵/타샵)", price: 10000, retouchDays: 0, category: "네일아트" },
+        { id: "m_nail_care", name: "손톱 케어 · 영양", price: 25000, retouchDays: 14, category: "네일아트" }
       ]
     },
     skin: {
@@ -715,11 +720,14 @@
       icon: "💆‍♀️",
       desc: "진정 · 압출 · 리프팅 · 필링",
       tags: "#피부관리 #에스테틱 #1인피부샵",
+      chartLabel: "피부 차트 (피부타입 · 고민 · 제품/강도)",
+      chartPlaceholder: "예: 수부지 · 볼 홍조 · 약산성 진정",
+      aftercare: (name) => `[${name} 피부관리 후 주의사항]\n- 관리 후 2~3일간은 각질 제거제·고함량 비타민/레티놀 제품 사용을 피해 주세요.\n- 충분한 수분 크림과 자외선 차단제를 꼼꼼히 발라 주세요.\n- 일주일간 사우나·찜질방·격한 운동은 피해 주시면 진정에 좋습니다 :)`,
       menus: [
-        { id: "m_skin_moist", name: "수분 · 진정 관리", price: 70000, retouchDays: 14, category: "피부" },
-        { id: "m_skin_acne", name: "트러블 · 압출 관리", price: 80000, retouchDays: 14, category: "피부" },
-        { id: "m_skin_lift", name: "윤곽 · 리프팅 관리", price: 110000, retouchDays: 21, category: "피부" },
-        { id: "m_skin_peel", name: "물광 필링 케어", price: 90000, retouchDays: 21, category: "피부" }
+        { id: "m_skin_moist", name: "수분 · 진정 관리", price: 70000, retouchDays: 14, category: "피부관리" },
+        { id: "m_skin_acne", name: "트러블 · 압출 관리", price: 80000, retouchDays: 14, category: "피부관리" },
+        { id: "m_skin_lift", name: "윤곽 · 리프팅 관리", price: 110000, retouchDays: 21, category: "피부관리" },
+        { id: "m_skin_peel", name: "물광 필링 케어", price: 90000, retouchDays: 21, category: "피부관리" }
       ]
     },
     hair: {
@@ -727,11 +735,14 @@
       icon: "💇‍♀️",
       desc: "커트 · 염색 · 펌 · 클리닉",
       tags: "#1인미용실 #헤어샵 #셋팅펌",
+      chartLabel: "헤어 차트 (모질 · 염모제 레시피 · 롯드)",
+      chartPlaceholder: "예: 손상모 · 7레벨 애쉬브라운 · 16mm",
+      aftercare: (name) => `[${name} 헤어 시술 후 주의사항]\n- 펌/염색 당일에는 샴푸를 피하시고, 24~48시간 뒤 미온수로 감아 주세요.\n- 모발 건조 시 에센스를 바른 뒤 찬바람으로 마무리하면 유지력이 올라갑니다 :)`,
       menus: [
-        { id: "m_hair_cut", name: "디자인 커트", price: 25000, retouchDays: 30, category: "커트" },
-        { id: "m_hair_root", name: "뿌리 염색", price: 60000, retouchDays: 35, category: "염색" },
-        { id: "m_hair_perm", name: "셋팅 · 디지털 펌", price: 130000, retouchDays: 90, category: "펌" },
-        { id: "m_hair_clinic", name: "모발 · 두피 클리닉", price: 70000, retouchDays: 28, category: "클리닉" }
+        { id: "m_hair_cut", name: "디자인 커트", price: 25000, retouchDays: 30, category: "헤어" },
+        { id: "m_hair_root", name: "뿌리 염색", price: 60000, retouchDays: 35, category: "헤어" },
+        { id: "m_hair_perm", name: "셋팅 · 디지털 펌", price: 130000, retouchDays: 90, category: "헤어" },
+        { id: "m_hair_clinic", name: "모발 · 두피 클리닉", price: 70000, retouchDays: 28, category: "헤어" }
       ]
     },
     waxing: {
@@ -739,6 +750,9 @@
       icon: "✨",
       desc: "브라질리언 · 페이스 · 바디",
       tags: "#왁싱샵 #브라질리언왁싱 #페이스왁싱",
+      chartLabel: "왁싱 차트 (부위 · 왁스 · 피부반응)",
+      chartPlaceholder: "예: 브라질리언 · 하드왁스 · 진정팩",
+      aftercare: (name) => `[${name} 왁싱 후 주의사항]\n- 시술 당일은 샤워·사우나·수영·격한 운동을 피해 주세요.\n- 시술 3~4일 뒤부터 주 2회 가벼운 스크럽과 보습으로 인그로운 헤어를 예방해 주세요 :)`,
       menus: [
         { id: "m_wax_braz", name: "브라질리언 왁싱", price: 70000, retouchDays: 35, category: "왁싱" },
         { id: "m_wax_face", name: "페이스 · 인중 왁싱", price: 30000, retouchDays: 28, category: "왁싱" },
@@ -751,10 +765,13 @@
       icon: "💄",
       desc: "데일리 · 혼주 · 퍼스널컬러",
       tags: "#메이크업 #퍼스널컬러 #뷰티샵",
+      chartLabel: "메이크업 차트 (피부톤 · 선호무드 · 포인트)",
+      chartPlaceholder: "예: 여름쿨 · 세미매트 · 음영 아이",
+      aftercare: (name) => `[${name} 메이크업 방문 전 안내]\n- 방문 당일 기초 스킨케어(토너·가벼운 로션)만 하고 오시면 밀착력이 가장 좋습니다.\n- 수정용 립 제품이나 렌즈 착용 시 미리 챙겨 와 주세요 :)`,
       menus: [
         { id: "m_mk_daily", name: "데일리 · 데이트 메이크업", price: 70000, retouchDays: 0, category: "메이크업" },
         { id: "m_mk_event", name: "혼주 · 행사 메이크업", price: 130000, retouchDays: 0, category: "메이크업" },
-        { id: "m_mk_color", name: "퍼스널컬러 1:1 진단", price: 90000, retouchDays: 0, category: "진단" }
+        { id: "m_mk_color", name: "퍼스널컬러 1:1 진단", price: 90000, retouchDays: 0, category: "메이크업" }
       ]
     }
   };
@@ -977,6 +994,7 @@
         (c.phone || "").toLowerCase().includes(state.custQuery) ||
         (c.lashSpec || "").toLowerCase().includes(state.custQuery) ||
         (c.browSpec || "").toLowerCase().includes(state.custQuery) ||
+        Object.values(c.chartSpecs || {}).some(v => (v || "").toLowerCase().includes(state.custQuery)) ||
         (c.memo || "").toLowerCase().includes(state.custQuery)
       );
     }
@@ -1000,8 +1018,16 @@
         retouchBadge = `<span class="tag tag-retouch">${label}</span>`;
       }
       const chips = [];
-      if (c.lashSpec) chips.push(`👁️ ${c.lashSpec}`);
-      if (c.browSpec) chips.push(`✨ ${c.browSpec}`);
+      const specs = c.chartSpecs || {};
+      const seenVal = new Set();
+      Object.entries(specs).forEach(([k, val]) => {
+        if (val && !seenVal.has(val)) {
+          seenVal.add(val);
+          chips.push(`${BEAUTY_PRESETS[k]?.icon || "📝"} ${val}`);
+        }
+      });
+      if (c.lashSpec && !seenVal.has(c.lashSpec)) chips.push(`👁️ ${c.lashSpec}`);
+      if (c.browSpec && !seenVal.has(c.browSpec)) chips.push(`✏️ ${c.browSpec}`);
       if (Number(c.passCount || 0) > 0) chips.push(`🎟️ 횟수권 ${c.passCount}회`);
       if (Number(c.depositBalance || 0) > 0) chips.push(`💳 정액권 ${fmtWon(c.depositBalance)}`);
       if (c.memo) chips.push(`📝 ${c.memo}`);
@@ -1067,12 +1093,22 @@
 
   function renderSettings() {
     const shop = getShopInfo();
+    const cats = getShopCats(shop);
+    const activeCats = cats.length ? cats : ["lash", "brow"];
     document.getElementById("shopInfoChips").innerHTML = `
       <span class="chip">🏷️ ${shop.name}</span>
       <span class="chip">📍 ${shop.address}</span>
       ${shop.hours ? `<span class="chip">⏰ ${shop.hours}</span>` : ""}
       ${shop.phone ? `<span class="chip">📞 ${shop.phone}</span>` : ""}
     `;
+
+    const tplEl = document.getElementById("tplBtns");
+    if (tplEl) {
+      tplEl.innerHTML = activeCats.map(k => {
+        const p = BEAUTY_PRESETS[k];
+        return `<button class="btn btn-soft btn-sm" type="button" onclick="window._copyAftercare('${k}')">${p.icon} ${p.label} 주의사항</button>`;
+      }).join("") + `<button class="btn btn-soft btn-sm" type="button" onclick="window._copyAftercare('location')">📍 오시는 길 안내</button>`;
+    }
 
     const menus = listByPrefix("menu_");
     document.getElementById("menuList").innerHTML = menus.map(m => `
@@ -1090,6 +1126,21 @@
   }
 
   function renderMarketing() {
+    const shop = getShopInfo();
+    const cats = getShopCats(shop);
+    const activeCats = cats.length ? cats : ["lash", "brow"];
+    const menus = listByPrefix("menu_");
+    const blogMenuEl = document.getElementById("blogMenu");
+    if (blogMenuEl) {
+      const prevVal = blogMenuEl.value;
+      const opts = menus.length ? menus.map(m => m.name) : activeCats.flatMap(k => BEAUTY_PRESETS[k].menus.map(m => m.name));
+      blogMenuEl.innerHTML = opts.map(name => `<option ${name === prevVal ? "selected" : ""}>${name}</option>`).join("");
+    }
+    const blogPtEl = document.getElementById("blogPoint");
+    if (blogPtEl) {
+      blogPtEl.placeholder = BEAUTY_PRESETS[activeCats[0]]?.chartPlaceholder || "예: 자연스럽고 깔끔한 디자인";
+    }
+
     let list = listByPrefix("review_").sort((a, b) => (b.date || "").localeCompare(a.date || ""));
     if (state.reviewFilter === "pending") list = list.filter(r => !r.replied);
     else if (state.reviewFilter === "네이버" || state.reviewFilter === "당근") list = list.filter(r => r.channel === state.reviewFilter);
@@ -1275,15 +1326,24 @@
 
   // Customer Actions
   window._openCustomerForm = (existing) => {
-    const c = existing || { id: "", name: "", phone: "", lastVisit: todayStr(), retouchDate: "", lashSpec: "", browSpec: "", passCount: 0, depositBalance: 0, memo: "" };
+    const shop = getShopInfo();
+    const cats = getShopCats(shop);
+    const activeCats = cats.length ? cats : ["lash", "brow"];
+    const c = existing || { id: "", name: "", phone: "", lastVisit: todayStr(), retouchDate: "", lashSpec: "", browSpec: "", chartSpecs: {}, passCount: 0, depositBalance: 0, memo: "" };
+    const specs = c.chartSpecs || {};
+    const chartFieldsHtml = activeCats.map(k => {
+      const p = BEAUTY_PRESETS[k];
+      const val = specs[k] ?? (k === "lash" ? c.lashSpec : k === "brow" ? c.browSpec : "");
+      return `<div class="field"><label>${p.chartLabel}</label><input class="cust-chart-input" data-cat="${k}" value="${val || ""}" placeholder="${p.chartPlaceholder}"></div>`;
+    }).join("");
+
     openModal(`
       <h2>${existing ? "고객 차트 수정" : "새 고객 등록"}</h2>
       <div class="field-2">
         <div class="field"><label>이름</label><input id="fCName" value="${c.name}" placeholder="김민지"></div>
         <div class="field"><label>연락처</label><input id="fCPhone" value="${c.phone}" placeholder="010-0000-0000"></div>
       </div>
-      <div class="field"><label>속눈썹 차트 (컬 · 두께 · 길이)</label><input id="fCLash" value="${c.lashSpec}" placeholder="예: C컬 0.15mm 9-10-11mm"></div>
-      <div class="field"><label>반영구 차트 (부위 · 색소 · 니들)</label><input id="fCBrow" value="${c.browSpec}" placeholder="예: 자연눈썹 · 다크브라운+카키 7:3"></div>
+      ${chartFieldsHtml}
       <div class="field-2">
         <div class="field"><label>최근 방문일</label><input type="date" id="fCLast" value="${c.lastVisit}"></div>
         <div class="field"><label>리터치 예정일</label><input type="date" id="fCRetouch" value="${c.retouchDate}"></div>
@@ -1292,7 +1352,7 @@
         <div class="field"><label>남은 횟수권(회)</label><input type="number" id="fCPass" value="${c.passCount || 0}"></div>
         <div class="field"><label>남은 정액권(원)</label><input type="number" id="fCDep" value="${c.depositBalance || 0}"></div>
       </div>
-      <div class="field"><label>특이사항 메모</label><textarea id="fCMemo" rows="2" placeholder="눈물 많음, 리도카인 민감 등">${c.memo}</textarea></div>
+      <div class="field"><label>특이사항 메모</label><textarea id="fCMemo" rows="2" placeholder="민감 부위, 알레르기, 선호 스타일 등">${c.memo}</textarea></div>
       <div class="modal-foot">
         ${existing ? `<button class="btn btn-danger" id="btnDelC">삭제</button>` : `<button class="btn btn-soft" onclick="document.getElementById('modalBackdrop').classList.remove('open')">닫기</button>`}
         <button class="btn btn-primary" id="btnSaveC">저장</button>
@@ -1304,12 +1364,17 @@
     document.getElementById("btnSaveC").addEventListener("click", () => {
       const name = document.getElementById("fCName").value.trim();
       if (!name) return showToast("고객 이름을 입력해 주세요.");
+      const nextSpecs = { ...(c.chartSpecs || {}) };
+      document.querySelectorAll(".cust-chart-input").forEach(inp => {
+        nextSpecs[inp.dataset.cat] = inp.value.trim();
+      });
       saveItem("customer_", {
         id: c.id || uid(),
         name,
         phone: document.getElementById("fCPhone").value.trim(),
-        lashSpec: document.getElementById("fCLash").value.trim(),
-        browSpec: document.getElementById("fCBrow").value.trim(),
+        lashSpec: nextSpecs.lash ?? c.lashSpec ?? "",
+        browSpec: nextSpecs.brow ?? c.browSpec ?? "",
+        chartSpecs: nextSpecs,
         lastVisit: document.getElementById("fCLast").value,
         retouchDate: document.getElementById("fCRetouch").value,
         passCount: Number(document.getElementById("fCPass").value || 0),
@@ -1461,12 +1526,17 @@
   document.getElementById("btnSwitchCat").addEventListener("click", () => openCategoryPicker(false));
 
   window._openMenuForm = (existing) => {
-    const m = existing || { id: "", name: "", price: 50000, retouchDays: 28, category: "속눈썹" };
+    const shop = getShopInfo();
+    const cats = getShopCats(shop);
+    const activeCats = cats.length ? cats : ["lash", "brow"];
+    const catNames = [...new Set([...activeCats.map(k => BEAUTY_PRESETS[k].label), "리터치", "기타"])];
+    const m = existing || { id: "", name: "", price: 50000, retouchDays: 28, category: catNames[0] };
+    if (m.category && !catNames.includes(m.category)) catNames.unshift(m.category);
     openModal(`
       <h2>${existing ? "시술 메뉴 수정" : "시술 메뉴 추가"}</h2>
-      <div class="field"><label>메뉴명</label><input id="fMName" value="${m.name}" placeholder="예: 속눈썹 펌"></div>
+      <div class="field"><label>메뉴명</label><input id="fMName" value="${m.name}" placeholder="예: ${BEAUTY_PRESETS[activeCats[0]]?.menus[0]?.name || "기본 시술"}"></div>
       <div class="field-2">
-        <div class="field"><label>분류</label><select id="fMCat"><option ${m.category==="속눈썹"?"selected":""}>속눈썹</option><option ${m.category==="반영구"?"selected":""}>반영구</option><option ${m.category==="리터치"?"selected":""}>리터치</option><option ${m.category==="기타"?"selected":""}>기타</option></select></div>
+        <div class="field"><label>분류</label><select id="fMCat">${catNames.map(cn => `<option ${m.category===cn?"selected":""}>${cn}</option>`).join("")}</select></div>
         <div class="field"><label>기본 금액(원)</label><input type="number" id="fMPrice" value="${m.price}"></div>
       </div>
       <div class="field"><label>리터치 권장 주기(일, 없으면 0)</label><input type="number" id="fMDays" value="${m.retouchDays || 0}"></div>
@@ -1498,19 +1568,15 @@
   };
 
   // Templates
-  document.querySelectorAll("[data-tpl]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const shop = getShopInfo();
-      const t = btn.dataset.tpl;
-      if (t === "lash_after") {
-        copyText(`[${shop.name} 속눈썹 시술 후 주의사항]\n- 시술 당일 4~5시간은 물 세안·사우나를 피해 주세요.\n- 눈을 비비거나 유분기 많은 오일 클렌징은 유지력을 떨어뜨립니다.\n- 전용 브러쉬로 가볍게 빗어 주시면 예쁘게 유지돼요 :)`);
-      } else if (t === "brow_after") {
-        copyText(`[${shop.name} 반영구 시술 후 주의사항]\n- 시술 후 3~5일간 시술 부위에 물·화장품이 닿지 않게 주의해 주세요.\n- 각질이 올라와도 절대 손으로 떼지 마시고 자연 탈각되도록 두세요.\n- 일주일간 사우나·수영·과도한 음주는 피해 주세요.\n- 리터치는 탈각이 끝난 약 4~5주 뒤가 가장 좋습니다 :)`);
-      } else {
-        copyText(`[${shop.name} 오시는 길]\n주소: ${shop.address}\n운영시간: ${shop.hours || "예약제 운영"}\n도착 5분 전에 연락 주시면 편하게 안내해 드릴게요 :)`);
-      }
-    });
-  });
+  window._copyAftercare = (key) => {
+    const shop = getShopInfo();
+    if (key === "location") {
+      copyText(`[${shop.name} 오시는 길]\n주소: ${shop.address || "문의 시 안내"}\n운영시간: ${shop.hours || "예약제 운영"}\n도착 5분 전에 연락 주시면 편하게 안내해 드릴게요 :)`);
+      return;
+    }
+    const p = BEAUTY_PRESETS[key];
+    if (p && p.aftercare) copyText(p.aftercare(shop.name || "샵인샵"));
+  };
 
   // JSON Export / Import
   document.getElementById("btnExportJson").addEventListener("click", () => {
