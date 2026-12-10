@@ -1728,6 +1728,27 @@
     }
   });
 
+  // Web build: 수아르미뷰티 초기 후기 13건 시드 (아직 후기가 없을 때 1회)
+  if (!localStorage.getItem("sb_reviews_seeded_v1") && !listByPrefix("review_").length) {
+    const initReviews = [
+      { id: "nv_morba_261129", customerName: "MorBa", channel: "네이버", stars: 5, date: "2026-11-29", menuName: "[오픈 기념 50% 특가] 노글루 수분 영양 뷰러 펌", content: "오랜만에 속눈썹펌을 받았는데 너무 맘에들어요! 엄청 친절하시고 꼼꼼하게 해주셨어요 집근처에 좋은 곳을 알게되서 좋아요 ㅎㅎ", replyDraft: "소중한 리뷰와 별점 5점 진심으로 감사드립니다 🤍 오랜만에 찾아주신 속눈썹펌인데 결과물과 시술 과정 모두 만족스러우셨다니 정말 다행이고 기쁩니다! 앞으로도 언제든 편안하게 들러주세요.", replied: true },
+      { id: "nv_tmd_261123", customerName: "tmd****", channel: "네이버", stars: 5, date: "2026-11-23", menuName: "[오픈 기념 50% 특가] 노글루 수분 영양 뷰러 펌", content: "사장님 너무 친절하시고 시술 너무 편하게 받아서 받는 내내 잔 거 같아요 오픈기념으로 반값에 받았는데 결과도 너무 만족해요", replyDraft: "안녕하세요, 수아르미 뷰티입니다! 바쁘신 와중에 소중한 리뷰와 별점 5점 남겨주셔서 감사합니다. 컬 예쁘게 유지하시고 다음에 또 뵙겠습니다!", replied: true },
+      { id: "nv_ser_261130", customerName: "ser****", channel: "네이버", stars: 5, date: "2026-11-30", menuName: "[오픈 기념 50% 특가] 노글루 수분 영양 뷰러 펌", content: "속눈썹펌 처음 해보는데 완전 마음에 듭니다!! 사장님도 꼼꼼하게 시술 잘 해주시고 덕분에 마음에 드는 펌했습니다! 시술 분위기도 편안하고 좋았어요!", replyDraft: "첫 펌인데도 믿고 맡겨주셔서 정말 감사해요^^ 시술하시는 동안 편히 쉬셨다니 가장 기분 좋은 칭찬이네요🥰 예쁜 컬 오래오래 유지하시길 바라며, 다음에 또 뵙겠습니다 😊", replied: true },
+      { id: "dg_bokgili_261206", customerName: "복길이", channel: "당근", stars: 5, date: "2026-12-06", menuName: "속눈썹 펌", content: "친절하시고 꼼꼼하게 한올이라도 놓칠세라 짧은 눈썹까지도 이쁘게 시술해주시고 에센스도 듬뿍 ~넘 마음에 들어요. 원장님 ! 감사합니다~♡", replyDraft: "복길이님 소중한 후기와 단골 등록까지 진심으로 감사드립니다 🤍 다음 시술 때도 더욱 꼼꼼하고 예쁜 컬로 보답하겠습니다.", replied: true },
+      { id: "dg_doraemi_261205", customerName: "도래미", channel: "당근", stars: 5, date: "2026-12-05", menuName: "속눈썹 펌", content: "후기 쓰려고 벼르고 있었어요 제가 여긴 저만 알고싶을정도로 펌인생 여기서 함께 하려고 다짐했네요. 시술중 지속적으로 수분폭탄 영양폭탄을 해주시는대다가 잔모 미세모 한올도 남김없이 뿌리쫙쫙 올려놓으셨는데 그냥 감탄사 나옵니다.", replyDraft: "소중하고 정성 가득한 후기 진심으로 감사드립니다 🤍 챙겨드린 재생크림도 꾸준히 발라주시면 건강하게 자라고 컬 유지력도 훨씬 좋아질 거예요^^", replied: true },
+      { id: "dg_backpack_261125", customerName: "저녁백패킹하는이웃", channel: "당근", stars: 5, date: "2026-11-25", menuName: "[포트폴리오 모델] 속눈썹 펌", content: "속눈썹 미정착자입니다,, 원래 6년째 바짝컬 좋아했던곳이 사라져서 당근마켓으로 알게되서 왔지만 쌩얼까지 감안하고 올립니다 진짜 굿 (손빠르고세심하시고애기모 다잡아내심 무섭 ㄷㄷ)", replyDraft: "쌩얼인데도 이렇게 정성 가득한 영상 후기까지 남겨주셔서 정말 감사해요! 🥰 6년 동안 찾으시던 바짝컬 맛집에 드디어 정착하셨다니 제가 다 뿌듯하네요.", replied: true },
+      { id: "dg_backpack2_261125", customerName: "저녁백패킹하는이웃", channel: "당근", stars: 5, date: "2026-11-25", menuName: "속눈썹 펌", content: "몇년 다니던 속눈썹집이 없어져서 왠만한 속눈썹집 다 다녀봤는데 이렇게 테이핑까지 세심하게 해주시면서 애기모(미세모)까지 해주시는 원장님 처음 봤어요. 손도빠르시고 깔끔합니다.", replyDraft: "", replied: false },
+      { id: "dg_hahaha_261120", customerName: "hahaha", channel: "당근", stars: 5, date: "2026-11-20", menuName: "속눈썹 펌", content: "정성스럽게 잘 해주셨어요 ^^ 친절하셔서 좋았습니다!", replyDraft: "", replied: false },
+      { id: "dg_hindung_261111", customerName: "흰둥이네", channel: "당근", stars: 5, date: "2026-11-11", menuName: "속눈썹 펌", content: "컬 너무 이쁘게 해주셨어요 받는 내내 분위기도 너무 편하게 해주시고 서비스까지 팍팍 발라주셨어요👍🏻 속눈썹 유목민이었는데 여기루 정착해야겠어요!🥰🫶🏻", replyDraft: "", replied: false },
+      { id: "dg_chumeul_261110", customerName: "춤을", channel: "당근", stars: 5, date: "2026-11-10", menuName: "[포트폴리오 모델] 속눈썹 펌", content: "바짝컬로 부탁드렸고 제일 중요한 눈두덩이 안닿게 잘 해주셨어요! 받는동안 불편한건 딱히 없었어요~! 끝나고 에센스까지 챙겨주셨어요~~~!!", replyDraft: "", replied: false },
+      { id: "dg_annyeong_261110", customerName: "안녕하썽은", channel: "당근", stars: 5, date: "2026-11-10", menuName: "[포트폴리오 모델] 속눈썹 펌", content: "일욜에 소개팅이 잡혀서 부랴부랴했어용 당일에하면 점막이 조금 부담되는거같아서 미리...ㅎㅎ 건조하다고 말씀해주시고 앰플이랑 영양크림도 듬뿍 얹어주시고 친절하셔요><", replyDraft: "", replied: false },
+      { id: "dg_siso_261110", customerName: "시소", channel: "당근", stars: 5, date: "2026-11-10", menuName: "속눈썹 펌", content: "눈매랑 속눈썹 상태에 맞춰서 꼼꼼하게 해주셨어요! 너무 만족합니다! 공간도 아늑하고 라디오 소리에 편한하게 잠들고 시술 받았습니당 또 펌하고 에센스도 주시고 관리팁까지~추천드립니당", replyDraft: "", replied: false },
+      { id: "dg_dyang_261110", customerName: "댱끈", channel: "당근", stars: 5, date: "2026-11-10", menuName: "[포트폴리오 모델] 속눈썹 펌", content: "너무 잘해주셨어요 바짯 올라가는거 좋아한다고 말씀드렸는데! 진짜 잘나온 것 같아요 그리고 엄청 피곤한 상태로 방문해서 좀 자고싶었는데 아무 불편감 없이 너무 편하게 잘해주시고 굉장히 친절하셔서 너무 감사했어요", replyDraft: "", replied: false }
+    ];
+    initReviews.forEach(r => saveItem("review_", r));
+    localStorage.setItem("sb_reviews_seeded_v1", "1");
+  }
+
   // PWA: service worker (오프라인에서도 열리고 홈 화면 추가 가능)
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     window.addEventListener("load", () => {
