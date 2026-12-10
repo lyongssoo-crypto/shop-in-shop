@@ -1000,6 +1000,12 @@
         (c.lashSpec || "").toLowerCase().includes(state.custQuery) ||
         (c.browSpec || "").toLowerCase().includes(state.custQuery) ||
         Object.values(c.chartSpecs || {}).some(v => (v || "").toLowerCase().includes(state.custQuery)) ||
+        (c.ageGender || "").toLowerCase().includes(state.custQuery) ||
+        (c.appearance || "").toLowerCase().includes(state.custQuery) ||
+        (c.personality || "").toLowerCase().includes(state.custQuery) ||
+        (c.discountInfo || "").toLowerCase().includes(state.custQuery) ||
+        (c.referral || "").toLowerCase().includes(state.custQuery) ||
+        (c.talkNote || "").toLowerCase().includes(state.custQuery) ||
         (c.memo || "").toLowerCase().includes(state.custQuery)
       );
     }
@@ -1034,6 +1040,12 @@
       });
       if (c.lashSpec && !seenVal.has(c.lashSpec)) chips.push(`👁️ ${c.lashSpec}`);
       if (c.browSpec && !seenVal.has(c.browSpec)) chips.push(`✏️ ${c.browSpec}`);
+      if (c.ageGender) chips.push(`👤 ${c.ageGender}`);
+      if (c.discountInfo) chips.push(`🏷️ ${c.discountInfo}`);
+      if (c.referral) chips.push(`🤝 ${c.referral}`);
+      if (c.appearance) chips.push(`👗 ${c.appearance}`);
+      if (c.personality) chips.push(`💬 성향: ${c.personality}`);
+      if (c.talkNote) chips.push(`🗣️ ${c.talkNote}`);
       if (Number(c.passCount || 0) > 0) chips.push(`🎟️ 횟수권 ${c.passCount}회`);
       if (Number(c.depositBalance || 0) > 0) chips.push(`💳 정액권 ${fmtWon(c.depositBalance)}`);
       if (c.memo) chips.push(`📝 ${c.memo}`);
@@ -1205,10 +1217,12 @@
         <div class="field"><label>고객 이름</label><input id="fBName" value="${b.customerName}" placeholder="예: 김민지"></div>
       </div>
       <div class="field"><label>연락처</label><input id="fBPhone" value="${b.phone}" placeholder="010-0000-0000"></div>
+      <div id="bookingCustMemoBox" style="display:none; background:var(--primary-soft); border:1px solid var(--primary); border-radius:12px; padding:10px 12px; margin-bottom:12px; font-size:12.5px; line-height:1.55;"></div>
       <div class="field-2">
         <div class="field"><label>날짜</label><input type="date" id="fBDate" value="${b.date}"></div>
         <div class="field"><label>시간</label><input type="time" id="fBTime" value="${b.time}"></div>
       </div>
+      <div id="bookingConflictBox" style="display:none; background:var(--amber-soft); border:1px solid var(--amber); color:#8A5300; border-radius:10px; padding:8px 11px; margin:-4px 0 12px; font-size:12.5px; font-weight:600;"></div>
       <div class="field"><label>시술 메뉴</label>
         <select id="fBMenu">
           ${menus.map(m => `<option value="${m.id}" data-price="${m.price}" data-name="${m.name}" ${m.name === b.menuName ? "selected" : ""}>${m.name} (${fmtWon(m.price)})</option>`).join("")}
@@ -1228,6 +1242,69 @@
         <button class="btn btn-primary" id="btnSaveB">저장</button>
       </div>
     `);
+    function checkBookingHelpers() {
+      const phoneDigits = (document.getElementById("fBPhone")?.value || "").replace(/\D/g, "");
+      const nameVal = (document.getElementById("fBName")?.value || "").trim();
+      const memoBox = document.getElementById("bookingCustMemoBox");
+      if (memoBox) {
+        const customers = listByPrefix("customer_");
+        let matched = null;
+        if (phoneDigits.length >= 8) {
+          matched = customers.find(c => (c.phone || "").replace(/\D/g, "") === phoneDigits);
+        } else if (phoneDigits.length >= 4) {
+          matched = customers.find(c => (c.phone || "").replace(/\D/g, "").endsWith(phoneDigits));
+        }
+        if (!matched && nameVal.length >= 2) {
+          matched = customers.find(c => (c.name || "").trim() === nameVal);
+        }
+        if (matched) {
+          if (!nameVal && matched.name) document.getElementById("fBName").value = matched.name;
+          const pastVisits = listByPrefix("booking_")
+            .filter(x => x.id !== b.id && x.status !== "취소" && ((phoneDigits.length >= 8 && (x.phone || "").replace(/\D/g, "") === phoneDigits) || x.customerName === matched.name))
+            .sort((x, y) => (y.date + y.time).localeCompare(x.date + x.time))
+            .slice(0, 3);
+          const specList = [];
+          Object.entries(matched.chartSpecs || {}).forEach(([k, val]) => {
+            if (val) specList.push(`${BEAUTY_PRESETS[k]?.label || k}: ${val}`);
+          });
+          if (!specList.length && matched.lashSpec) specList.push(`속눈썹: ${matched.lashSpec}`);
+          if (!specList.length && matched.browSpec) specList.push(`반영구: ${matched.browSpec}`);
+          const rows = [
+            specList.length ? `<div><b>시술 차트</b> · ${specList.join(" / ")}</div>` : "",
+            matched.ageGender ? `<div><b>나이·성별</b> · ${matched.ageGender}</div>` : "",
+            matched.discountInfo ? `<div><b>할인여부</b> · ${matched.discountInfo}</div>` : "",
+            matched.referral ? `<div><b>지인여부</b> · ${matched.referral}</div>` : "",
+            matched.appearance ? `<div><b>인상착의</b> · ${matched.appearance}</div>` : "",
+            matched.personality ? `<div><b>성향</b> · ${matched.personality}</div>` : "",
+            matched.talkNote ? `<div><b>대화내용</b> · ${matched.talkNote}</div>` : "",
+            matched.memo ? `<div><b>특이사항</b> · ${matched.memo}</div>` : "",
+            pastVisits.length ? `<div><b>방문이력</b> · ${pastVisits.map(v => `${v.date} ${v.time}(${v.menuName})`).join(", ")}</div>` : (matched.lastVisit ? `<div><b>최근 방문</b> · ${matched.lastVisit}</div>` : "")
+          ].filter(Boolean).join("");
+          memoBox.innerHTML = `<div style="font-weight:700; color:var(--primary-deep); margin-bottom:4px;">🔍 기존 고객 메모 · ${matched.name}${matched.phone ? ` (${matched.phone})` : ""}</div>${rows || "<div>등록된 상세 메모가 아직 없어요.</div>"}`;
+          memoBox.style.display = "block";
+        } else {
+          memoBox.style.display = "none";
+        }
+      }
+
+      const dVal = document.getElementById("fBDate")?.value || "";
+      const tVal = document.getElementById("fBTime")?.value || "";
+      const confBox = document.getElementById("bookingConflictBox");
+      if (confBox && dVal && tVal) {
+        const toMin = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+        const curMin = toMin(tVal);
+        const dup = listByPrefix("booking_").find(x =>
+          x.id !== b.id && x.date === dVal && x.status === "예약중" && x.time && Math.abs(toMin(x.time) - curMin) < 30
+        );
+        if (dup) {
+          confBox.textContent = `⚠️ 동시간대 중복 주의: ${dup.time}에 ${dup.customerName} 님(${dup.menuName} · ${dup.channel || "예약"})이 이미 잡혀 있어요!`;
+          confBox.style.display = "block";
+        } else {
+          confBox.style.display = "none";
+        }
+      }
+    }
+
     document.getElementById("fBPaste")?.addEventListener("input", (e) => {
       const txt = e.target.value;
       if (txt.includes("당근")) document.getElementById("fBChannel").value = "당근";
@@ -1238,7 +1315,13 @@
       if (tm) document.getElementById("fBTime").value = tm[1].padStart(2, "0") + ":" + (tm[2] || "00");
       const nm = txt.match(/(?:예약자|고객명|성함)\s*[:：]?\s*([가-힣]{2,4})/);
       if (nm) document.getElementById("fBName").value = nm[1];
+      checkBookingHelpers();
     });
+    document.getElementById("fBPhone")?.addEventListener("input", checkBookingHelpers);
+    document.getElementById("fBName")?.addEventListener("input", checkBookingHelpers);
+    document.getElementById("fBDate")?.addEventListener("change", checkBookingHelpers);
+    document.getElementById("fBTime")?.addEventListener("change", checkBookingHelpers);
+    checkBookingHelpers();
     document.getElementById("fBMenu").addEventListener("change", (e) => {
       const opt = e.target.selectedOptions[0];
       if (opt) document.getElementById("fBPrice").value = opt.dataset.price || 0;
@@ -1359,6 +1442,16 @@
         <div class="field"><label>남은 횟수권(회)</label><input type="number" id="fCPass" value="${c.passCount || 0}"></div>
         <div class="field"><label>남은 정액권(원)</label><input type="number" id="fCDep" value="${c.depositBalance || 0}"></div>
       </div>
+      <div class="field-2">
+        <div class="field"><label>나이 · 성별</label><input id="fCAgeGender" value="${c.ageGender || ""}" placeholder="예: 30대 초반 · 여"></div>
+        <div class="field"><label>할인여부</label><input id="fCDiscount" value="${c.discountInfo || ""}" placeholder="예: 오픈 50% / 지인 10%"></div>
+      </div>
+      <div class="field-2">
+        <div class="field"><label>인상착의</label><input id="fCAppear" value="${c.appearance || ""}" placeholder="예: 단발 · 안경 · 밝은 코트"></div>
+        <div class="field"><label>성향</label><input id="fCPersonality" value="${c.personality || ""}" placeholder="예: 조용한 시술 선호 / 수다 편함"></div>
+      </div>
+      <div class="field"><label>지인여부 · 유입경로</label><input id="fCReferral" value="${c.referral || ""}" placeholder="예: 김OO님 지인 소개 / 당근 / 네이버"></div>
+      <div class="field"><label>대화내용 메모</label><textarea id="fCTalk" rows="2" placeholder="다음 달 여행 계획, 좋아하시는 스타일, 개인적인 이야기 등">${c.talkNote || ""}</textarea></div>
       <div class="field"><label>특이사항 메모</label><textarea id="fCMemo" rows="2" placeholder="민감 부위, 알레르기, 선호 스타일 등">${c.memo}</textarea></div>
       <div class="modal-foot">
         ${existing ? `<button class="btn btn-danger" id="btnDelC">삭제</button>` : `<button class="btn btn-soft" onclick="document.getElementById('modalBackdrop').classList.remove('open')">닫기</button>`}
@@ -1386,6 +1479,12 @@
         retouchDate: document.getElementById("fCRetouch").value,
         passCount: Number(document.getElementById("fCPass").value || 0),
         depositBalance: Number(document.getElementById("fCDep").value || 0),
+        ageGender: document.getElementById("fCAgeGender").value.trim(),
+        discountInfo: document.getElementById("fCDiscount").value.trim(),
+        appearance: document.getElementById("fCAppear").value.trim(),
+        personality: document.getElementById("fCPersonality").value.trim(),
+        referral: document.getElementById("fCReferral").value.trim(),
+        talkNote: document.getElementById("fCTalk").value.trim(),
         memo: document.getElementById("fCMemo").value.trim()
       });
       closeModal(); render(); showToast("고객 차트를 저장했어요.");
@@ -1495,7 +1594,7 @@
       <div class="cat-grid" id="catGrid">${cardsHtml}</div>
       <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); margin:6px 0 4px;">
         <input type="checkbox" id="fCatReplaceMenus" ${isFirst ? "checked" : ""}>
-        선택한 종목의 기본 시술표로 메뉴 채우기 (기존 예약·고객은 유지)
+        선택한 종목의 기본 시술표 추가하기 (기존 메뉴·예약·고객은 그대로 유지)
       </label>
       <div class="modal-foot">
         ${isFirst ? "" : `<button class="btn btn-soft" onclick="document.getElementById('modalBackdrop').classList.remove('open')">닫기</button>`}
@@ -1527,8 +1626,9 @@
       };
       saveShopInfo(nextShop);
       if (document.getElementById("fCatReplaceMenus").checked) {
-        listByPrefix("menu_").forEach(m => removeItem("menu_", m.id));
-        pickedArr.forEach(k => (BEAUTY_PRESETS[k]?.menus || []).forEach(m => saveItem("menu_", m)));
+        const existingMenus = listByPrefix("menu_");
+        const hasMenu = (m) => existingMenus.some(em => em.id === m.id || em.name === m.name);
+        pickedArr.forEach(k => (BEAUTY_PRESETS[k]?.menus || []).forEach(m => { if (!hasMenu(m)) saveItem("menu_", m); }));
       }
       closeModal();
       render();
