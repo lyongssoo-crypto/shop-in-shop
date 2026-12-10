@@ -1443,6 +1443,24 @@
       return `<div class="field"><label>${p.chartLabel}</label><input class="cust-chart-input" data-cat="${k}" value="${val || ""}" placeholder="${p.chartPlaceholder}"></div>`;
     }).join("");
 
+    const comboField = (id, label, opts, cur, ph) => {
+      const val = (cur || "").trim();
+      const isCustom = val && !opts.includes(val);
+      return `<div class="field"><label>${label}</label>
+        <select id="${id}Sel" class="combo-sel" data-target="${id}">
+          <option value="">선택 안함</option>
+          ${opts.map(o => `<option value="${o}" ${val === o ? "selected" : ""}>${o}</option>`).join("")}
+          <option value="__custom__" ${isCustom ? "selected" : ""}>✏️ 직접 입력</option>
+        </select>
+        <input id="${id}" value="${isCustom ? val : ""}" placeholder="${ph}" style="margin-top:6px; display:${isCustom ? "block" : "none"};">
+      </div>`;
+    };
+    const comboVal = (id) => {
+      const sel = document.getElementById(id + "Sel")?.value || "";
+      if (sel === "__custom__") return (document.getElementById(id)?.value || "").trim();
+      return sel;
+    };
+
     openModal(`
       <h2>${existing ? "고객 차트 수정" : "새 고객 등록"}</h2>
       <div class="field-2">
@@ -1459,14 +1477,14 @@
         <div class="field"><label>남은 정액권(원)</label><input type="number" id="fCDep" value="${c.depositBalance || 0}"></div>
       </div>
       <div class="field-2">
-        <div class="field"><label>나이 · 성별</label><input id="fCAgeGender" value="${c.ageGender || ""}" placeholder="예: 30대 초반 · 여"></div>
-        <div class="field"><label>할인여부</label><input id="fCDiscount" value="${c.discountInfo || ""}" placeholder="예: 오픈 50% / 지인 10%"></div>
+        ${comboField("fCAgeGender", "나이 · 성별", ["20대 · 여", "30대 · 여", "40대 · 여", "50대 이상 · 여", "남성"], c.ageGender, "예: 30대 초반 · 여")}
+        ${comboField("fCDiscount", "할인여부", ["정가 (할인 없음)", "오픈 50% 특가", "포트폴리오 모델 할인", "지인 소개 10% 할인", "재방문·단골 할인"], c.discountInfo, "할인 내용 직접 입력")}
       </div>
       <div class="field-2">
-        <div class="field"><label>인상착의</label><input id="fCAppear" value="${c.appearance || ""}" placeholder="예: 단발 · 안경 · 밝은 코트"></div>
-        <div class="field"><label>성향</label><input id="fCPersonality" value="${c.personality || ""}" placeholder="예: 조용한 시술 선호 / 수다 편함"></div>
+        ${comboField("fCAppear", "인상착의", ["안경 · 렌즈 착용", "단발 · 자연스러운 스타일", "긴머리 · 메이크업 편함", "편안한 캐주얼"], c.appearance, "인상착의 직접 입력")}
+        ${comboField("fCPersonality", "성향", ["조용히 쉬시는 편", "대화 편하게 나누는 편", "결과·유지력 꼼꼼한 편", "눈 시림·자극 예민"], c.personality, "성향 직접 입력")}
       </div>
-      <div class="field"><label>지인여부 · 유입경로</label><input id="fCReferral" value="${c.referral || ""}" placeholder="예: 김OO님 지인 소개 / 당근 / 네이버"></div>
+      ${comboField("fCReferral", "지인여부 · 유입경로", ["네이버 검색·플레이스", "당근 비즈프로필", "인스타그램", "재방문", "지인 소개"], c.referral, "소개자 이름 등 직접 입력")}
       <div class="field"><label>대화내용 메모</label><textarea id="fCTalk" rows="2" placeholder="다음 달 여행 계획, 좋아하시는 스타일, 개인적인 이야기 등">${c.talkNote || ""}</textarea></div>
       <div class="field"><label>특이사항 메모</label><textarea id="fCMemo" rows="2" placeholder="민감 부위, 알레르기, 선호 스타일 등">${c.memo}</textarea></div>
       <div class="field">
@@ -1519,6 +1537,15 @@
     });
     renderVisitList();
 
+    document.querySelectorAll(".combo-sel").forEach(sel => {
+      sel.addEventListener("change", () => {
+        const inp = document.getElementById(sel.dataset.target);
+        if (!inp) return;
+        if (sel.value === "__custom__") { inp.style.display = "block"; inp.focus(); }
+        else { inp.style.display = "none"; }
+      });
+    });
+
     document.getElementById("btnDelC")?.addEventListener("click", () => {
       removeItem("customer_", c.id); closeModal(); render(); showToast("고객 차트를 삭제했어요.");
     });
@@ -1543,11 +1570,11 @@
         retouchDate: document.getElementById("fCRetouch").value,
         passCount: Number(document.getElementById("fCPass").value || 0),
         depositBalance: Number(document.getElementById("fCDep").value || 0),
-        ageGender: document.getElementById("fCAgeGender").value.trim(),
-        discountInfo: document.getElementById("fCDiscount").value.trim(),
-        appearance: document.getElementById("fCAppear").value.trim(),
-        personality: document.getElementById("fCPersonality").value.trim(),
-        referral: document.getElementById("fCReferral").value.trim(),
+        ageGender: comboVal("fCAgeGender"),
+        discountInfo: comboVal("fCDiscount"),
+        appearance: comboVal("fCAppear"),
+        personality: comboVal("fCPersonality"),
+        referral: comboVal("fCReferral"),
         talkNote: document.getElementById("fCTalk").value.trim(),
         memo: document.getElementById("fCMemo").value.trim()
       });
