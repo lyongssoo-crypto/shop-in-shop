@@ -1437,17 +1437,11 @@
     const activeCats = cats.length ? cats : ["lash", "brow"];
     const c = existing || { id: "", name: "", phone: "", lastVisit: todayStr(), retouchDate: "", lashSpec: "", browSpec: "", chartSpecs: {}, passCount: 0, depositBalance: 0, memo: "" };
     const specs = c.chartSpecs || {};
-    const chartFieldsHtml = activeCats.map(k => {
-      const p = BEAUTY_PRESETS[k];
-      const val = specs[k] ?? (k === "lash" ? c.lashSpec : k === "brow" ? c.browSpec : "");
-      return `<div class="field"><label>${p.chartLabel}</label><input class="cust-chart-input" data-cat="${k}" value="${val || ""}" placeholder="${p.chartPlaceholder}"></div>`;
-    }).join("");
-
-    const comboField = (id, label, opts, cur, ph) => {
+    const comboField = (id, label, opts, cur, ph, extraClass = "") => {
       const val = (cur || "").trim();
       const isCustom = val && !opts.includes(val);
       return `<div class="field"><label>${label}</label>
-        <select id="${id}Sel" class="combo-sel" data-target="${id}">
+        <select id="${id}Sel" class="combo-sel ${extraClass}" data-target="${id}">
           <option value="">선택 안함</option>
           ${opts.map(o => `<option value="${o}" ${val === o ? "selected" : ""}>${o}</option>`).join("")}
           <option value="__custom__" ${isCustom ? "selected" : ""}>✏️ 직접 입력</option>
@@ -1460,6 +1454,26 @@
       if (sel === "__custom__") return (document.getElementById(id)?.value || "").trim();
       return sel;
     };
+
+    const CHART_EXTRA_OPTS = {
+      lash: ["LU컬 · 노글루 수분 펌", "U컬 · 노글루 수분 펌", "C컬 · 노글루 수분 펌", "C컬 0.15mm 9-10-11mm", "JC컬 0.15mm 9-10-11mm"],
+      brow: ["자연눈썹 · 다크브라운", "콤보눈썹 · 다크브라운+카키", "아이라인 · 블랙", "입술 · 로즈핑크"],
+      nail: ["원컬러 · 시럽 베이지", "자석 · 마그넷 젤", "이달의 아트", "젤 제거 + 케어"],
+      skin: ["수분 · 진정 관리", "트러블 · 압출 관리", "윤곽 · 리프팅 관리", "물광 필링"],
+      hair: ["디자인 커트", "뿌리 염색 · 7레벨", "셋팅 · 디지털 펌", "두피 · 모발 클리닉"],
+      waxing: ["브라질리언 · 하드왁스", "페이스 · 인중", "아이브로우 왁싱", "바디 왁싱"],
+      makeup: ["데일리 메이크업", "혼주 · 행사 메이크업", "퍼스널컬러 진단"]
+    };
+    const allMenus = listByPrefix("menu_");
+    const chartFieldsHtml = activeCats.map(k => {
+      const p = BEAUTY_PRESETS[k];
+      const val = specs[k] ?? (k === "lash" ? c.lashSpec : k === "brow" ? c.browSpec : "");
+      const menuOpts = allMenus
+        .filter(m => m.category === p.label || (k === "brow" && m.category === "리터치"))
+        .map(m => m.name);
+      const opts = [...new Set([...menuOpts, ...(CHART_EXTRA_OPTS[k] || [])])];
+      return comboField(`fCChart_${k}`, p.chartLabel, opts, val, p.chartPlaceholder);
+    }).join("");
 
     openModal(`
       <h2>${existing ? "고객 차트 수정" : "새 고객 등록"}</h2>
@@ -1553,8 +1567,8 @@
       const name = document.getElementById("fCName").value.trim();
       if (!name) return showToast("고객 이름을 입력해 주세요.");
       const nextSpecs = { ...(c.chartSpecs || {}) };
-      document.querySelectorAll(".cust-chart-input").forEach(inp => {
-        nextSpecs[inp.dataset.cat] = inp.value.trim();
+      activeCats.forEach(k => {
+        nextSpecs[k] = comboVal(`fCChart_${k}`);
       });
       visitArr.sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")));
       const lastD = visitArr[0]?.date || document.getElementById("fCLast").value;
