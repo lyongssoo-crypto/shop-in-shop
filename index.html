@@ -1628,7 +1628,7 @@
       <h2>블로그 초안 복사</h2>
       <p style="font-size:13px; color:var(--muted); margin-top:-6px;">
         아래 글을 길게 눌러 복사한 뒤 네이버 블로그에 붙여 넣으세요.<br>
-        피클 앱 채팅창에 붙여 넣고 "다듬어줘"라고 보내면 유가 사진에 맞춰 더 자연스럽게 다듬어 드려요.
+        피클 앱 채팅창에 붙여 넣고 "다듬어줘"라고 보내면 유가 사진에 맞춰 다듬어 드려요.
       </p>
       <div class="field"><textarea id="draftCopyBox" rows="10" style="user-select:text; -webkit-user-select:text;">${text.replace(/</g, "&lt;")}</textarea></div>
       <div class="modal-foot">
@@ -1643,7 +1643,7 @@
     if (!text) return showToast("먼저 '블로그 초안 만들기'를 눌러 주세요.");
     if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard.writeText(text)
-        .then(() => showToast("초안을 복사했어요. 피클 앱 채팅에 붙여넣어 보세요!"))
+        .then(() => showToast("초안을 복사했어요!"))
         .catch(() => openDraftCopyModal(text));
     } else {
       openDraftCopyModal(text);
