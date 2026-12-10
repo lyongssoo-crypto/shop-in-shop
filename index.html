@@ -469,6 +469,7 @@
     <div style="display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap;">
       <a class="btn btn-soft btn-sm" href="https://new-m.smartplace.naver.com" target="_blank" rel="noopener">🟢 네이버 스마트플레이스 ↗</a>
       <a class="btn btn-soft btn-sm" href="https://business.daangn.com/" target="_blank" rel="noopener">🥕 당근 비즈프로필 ↗</a>
+      <a class="btn btn-soft btn-sm" id="btnInstaLink" href="https://www.instagram.com/" target="_blank" rel="noopener">📸 인스타그램 ↗</a>
     </div>
     <div class="pill-row" id="bookingFilterRow">
       <button class="pill active" data-filter="upcoming">예정 · 오늘</button>
@@ -558,6 +559,42 @@
         <div id="blogResultBox" style="display:none; margin-top:10px;">
           <textarea id="blogOutput" rows="8" style="width:100%; padding:10px; border-radius:11px; border:1px solid var(--line); background:var(--bg); color:var(--ink); font-size:13.5px; user-select:text; -webkit-user-select:text;"></textarea>
           <div style="font-size:12px; color:var(--muted); margin-top:4px;">위 글을 길게 눌러 복사한 뒤 네이버 블로그에 붙여 넣으세요.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:12px;">
+      <div class="card-head">
+        <div>
+          <div class="card-title">🎬 유튜브 쇼츠 · 틱톡 · 릴스 제작툴</div>
+          <div class="card-meta">사진을 고르면 세로 9:16 숏폼 영상과 컷별 대본·해시태그를 만들어요.</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:6px; margin:8px 0 10px; flex-wrap:wrap;">
+        <a class="btn btn-soft btn-sm" id="btnInstaLink2" href="https://www.instagram.com/" target="_blank" rel="noopener">📸 인스타그램 ↗</a>
+        <a class="btn btn-soft btn-sm" href="https://studio.youtube.com/" target="_blank" rel="noopener">▶️ 유튜브 스튜디오 ↗</a>
+        <a class="btn btn-soft btn-sm" href="https://www.tiktok.com/upload" target="_blank" rel="noopener">🎵 틱톡 업로드 ↗</a>
+      </div>
+      <div class="field-2">
+        <div class="field"><label>플랫폼</label><select id="sfPlatform"><option>유튜브 쇼츠</option><option>틱톡</option><option>인스타 릴스</option></select></div>
+        <div class="field"><label>시술 종류</label><select id="sfMenu"></select></div>
+      </div>
+      <div class="field"><label>자막 · 후킹 한 줄</label><input id="sfHook" placeholder="예: 아침 화장 10분 줄여주는 시술 전후"></div>
+      <div class="field"><label>시술 사진 선택 (1~5장)</label><input type="file" id="sfPhotos" accept="image/*" multiple></div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn btn-soft btn-sm" id="btnGenShortScript" type="button">📝 대본·자막 만들기</button>
+        <button class="btn btn-primary btn-sm" id="btnMakeShortVideo" type="button">🎬 9:16 숏폼 영상 만들기</button>
+          <button type="button" class="btn btn-soft btn-sm" id="btnCopyShortScript">📋 대본 복사</button>
+      </div>
+      <div id="sfScriptBox" style="display:none; margin-top:10px;">
+        <textarea id="sfScriptOut" rows="7" style="width:100%; padding:10px; border-radius:11px; border:1px solid var(--line); background:var(--bg); color:var(--ink); font-size:13px; user-select:text; -webkit-user-select:text;"></textarea>
+      </div>
+      <div id="sfCanvasWrap" style="display:none; margin-top:10px; text-align:center;">
+        <canvas id="sfCanvas" width="540" height="960" style="width:100%; max-width:240px; border-radius:14px; border:1px solid var(--line);"></canvas>
+        <div id="sfVideoStatus" style="font-size:12px; color:var(--muted); margin:6px 0;"></div>
+        <div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap;">
+          <a class="btn btn-primary btn-sm" id="btnDownloadShortVid" style="display:none;" download="shop-shorts.webm">⬇️ 영상(.webm) 저장</a>
+          <a class="btn btn-soft btn-sm" id="btnDownloadShortImg" download="shop-shorts-cover.png">🖼️ 커버 이미지 저장</a>
         </div>
       </div>
     </div>
@@ -851,6 +888,12 @@
       hours: "10:00 ~ 20:00 (예약제)"
     };
   }
+  function normInstaUrl(val) {
+    const v = (val || "").trim();
+    if (!v) return "";
+    if (/^https?:\/\//i.test(v)) return v;
+    return "https://www.instagram.com/" + v.replace(/^@+/, "").replace(/\/+$/, "") + "/";
+  }
   function saveShopInfo(info) {
     localStorage.setItem(PREFIX + "shop_info", JSON.stringify(info));
   }
@@ -961,6 +1004,11 @@
   // Renderers
   function renderSummary() {
     const shop = getShopInfo();
+    const instaUrl = normInstaUrl(shop.instagram) || "https://www.instagram.com/";
+    ["btnInstaLink", "btnInstaLink2"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.href = instaUrl;
+    });
     const cats = getShopCats(shop);
     const activeCats = cats.length ? cats : ["lash", "brow"];
     const firstPreset = BEAUTY_PRESETS[activeCats[0]];
@@ -1305,6 +1353,7 @@
       <span class="chip">📍 ${shop.address}</span>
       ${shop.hours ? `<span class="chip">⏰ ${shop.hours}</span>` : ""}
       ${shop.phone ? `<span class="chip">📞 ${shop.phone}</span>` : ""}
+      ${shop.instagram ? `<span class="chip">📸 ${shop.instagram}</span>` : ""}
     `;
 
     const tplEl = document.getElementById("tplBtns");
@@ -1337,10 +1386,15 @@
     const activeCats = cats.length ? cats : ["lash", "brow"];
     const menus = getActiveMenus();
     const blogMenuEl = document.getElementById("blogMenu");
+    const sfMenuEl = document.getElementById("sfMenu");
+    const opts = menus.length ? menus.map(m => m.name) : activeCats.flatMap(k => BEAUTY_PRESETS[k].menus.map(m => m.name));
     if (blogMenuEl) {
       const prevVal = blogMenuEl.value;
-      const opts = menus.length ? menus.map(m => m.name) : activeCats.flatMap(k => BEAUTY_PRESETS[k].menus.map(m => m.name));
       blogMenuEl.innerHTML = opts.map(name => `<option ${name === prevVal ? "selected" : ""}>${name}</option>`).join("");
+    }
+    if (sfMenuEl) {
+      const prevSf = sfMenuEl.value;
+      sfMenuEl.innerHTML = opts.map(name => `<option ${name === prevSf ? "selected" : ""}>${name}</option>`).join("");
     }
     const blogPtEl = document.getElementById("blogPoint");
     if (blogPtEl) {
@@ -1853,6 +1907,7 @@
       <div class="field"><label>주소</label><input id="fShAddr" value="${shop.address}"></div>
       <div class="field"><label>영업시간</label><input id="fShHours" value="${shop.hours || ""}"></div>
       <div class="field"><label>연락처</label><input id="fShPhone" value="${shop.phone || ""}"></div>
+      <div class="field"><label>인스타그램 (아이디 또는 주소)</label><input id="fShInsta" value="${shop.instagram || ""}" placeholder="예: @suarmi_beauty 또는 https://www.instagram.com/..."></div>
       <div class="modal-foot">
         <button class="btn btn-soft" onclick="document.getElementById('modalBackdrop').classList.remove('open')">닫기</button>
         <button class="btn btn-primary" id="btnSaveSh">저장</button>
@@ -1865,7 +1920,8 @@
         name: document.getElementById("fShName").value.trim() || "내 뷰티샵",
         address: document.getElementById("fShAddr").value.trim(),
         hours: document.getElementById("fShHours").value.trim(),
-        phone: document.getElementById("fShPhone").value.trim()
+        phone: document.getElementById("fShPhone").value.trim(),
+        instagram: document.getElementById("fShInsta").value.trim()
       });
       closeModal(); render(); showToast("샵 정보를 저장했어요.");
     });
@@ -2042,6 +2098,106 @@
     showToast("블로그 초안을 만들었어요!");
   });
 
+  // 숏폼(유튜브 쇼츠 · 틱톡 · 릴스) 대본 & 영상 제작
+  document.getElementById("btnGenShortScript")?.addEventListener("click", () => {
+    const shop = getShopInfo();
+    const cats = getShopCats(shop);
+    const activeCats = cats.length ? cats : ["lash", "brow"];
+    const tags = activeCats.map(k => BEAUTY_PRESETS[k]?.tags || "").filter(Boolean).join(" ");
+    const platform = document.getElementById("sfPlatform").value;
+    const menu = document.getElementById("sfMenu").value || "시술";
+    const hook = document.getElementById("sfHook").value.trim() || `${menu}, 하고 나면 왜 다를까요?`;
+    const script = `[${platform} 15초 구성 — ${shop.name}]
+• 0~3초 (후킹 자막): "${hook}"
+• 3~10초 (전후·디테일): 1:1 맞춤 디자인으로 깔끔하게 완성되는 과정
+• 10~15초 (마무리·예약): "${shop.name} · ${shop.address || "예약 문의 프로필 링크"}"
+
+[추천 캡션 · 해시태그]
+${menu} 전후 차이 한눈에 보기 ✨
+${tags} #${platform.replace(/\s+/g,"")} #${menu.replace(/\s+/g,"")} #${(shop.name || "뷰티샵").replace(/\s+/g,"")}`;
+    document.getElementById("sfScriptOut").value = script;
+    document.getElementById("sfScriptBox").style.display = "block";
+    showToast("숏폼 대본과 해시태그를 만들었어요!");
+  });
+
+  document.getElementById("btnMakeShortVideo")?.addEventListener("click", async () => {
+    const files = Array.from(document.getElementById("sfPhotos").files || []).slice(0, 5);
+    if (!files.length) return showToast("먼저 시술 사진을 1장 이상 골라 주세요.");
+    const shop = getShopInfo();
+    const menu = document.getElementById("sfMenu").value || "";
+    const hook = document.getElementById("sfHook").value.trim() || `${menu} 전후 리얼 기록`;
+    const canvas = document.getElementById("sfCanvas");
+    const ctx = canvas.getContext("2d");
+    const wrap = document.getElementById("sfCanvasWrap");
+    const statusEl = document.getElementById("sfVideoStatus");
+    const dlVid = document.getElementById("btnDownloadShortVid");
+    const dlImg = document.getElementById("btnDownloadShortImg");
+    wrap.style.display = "block";
+    dlVid.style.display = "none";
+
+    const loadImg = (f) => new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => res(img);
+      img.onerror = rej;
+      img.src = URL.createObjectURL(f);
+    });
+    const imgs = await Promise.all(files.map(loadImg));
+    const W = canvas.width, H = canvas.height;
+    const drawFrame = (img, progress) => {
+      ctx.fillStyle = "#181518";
+      ctx.fillRect(0, 0, W, H);
+      const scale = Math.max(W / img.width, H / img.height) * (1 + 0.08 * progress);
+      const dw = img.width * scale, dh = img.height * scale;
+      ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+      const grad = ctx.createLinearGradient(0, H * 0.58, 0, H);
+      grad.addColorStop(0, "rgba(0,0,0,0)");
+      grad.addColorStop(1, "rgba(0,0,0,0.72)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, H * 0.58, W, H * 0.42);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "bold 28px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(hook.slice(0, 22), W / 2, H - 110);
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.font = "600 18px sans-serif";
+      ctx.fillText(`${shop.name}${menu ? " · " + menu : ""}`, W / 2, H - 64);
+    };
+
+    drawFrame(imgs[0], 0.3);
+    dlImg.href = canvas.toDataURL("image/png");
+
+    if (typeof canvas.captureStream !== "function" || typeof MediaRecorder === "undefined") {
+      statusEl.textContent = "이 화면에서는 커버 이미지를 저장해 바로 쓰시거나 '유에게 AI 영상 부탁'을 눌러 주세요.";
+      return;
+    }
+    statusEl.textContent = "세로 9:16 영상을 만들고 있어요...";
+    const stream = canvas.captureStream(24);
+    const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm";
+    const rec = new MediaRecorder(stream, { mimeType: mime });
+    const chunks = [];
+    rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    rec.onstop = () => {
+      const blob = new Blob(chunks, { type: "video/webm" });
+      dlVid.href = URL.createObjectURL(blob);
+      dlVid.style.display = "inline-flex";
+      statusEl.textContent = `완성! (${imgs.length}장 · 약 ${imgs.length * 2}초) 아래 버튼으로 저장하세요.`;
+      imgs.forEach(im => URL.revokeObjectURL(im.src));
+    };
+    rec.start();
+    const perSlideMs = 2000;
+    const totalMs = imgs.length * perSlideMs;
+    const t0 = performance.now();
+    const tick = (now) => {
+      const elapsed = now - t0;
+      if (elapsed >= totalMs) { rec.stop(); return; }
+      const idx = Math.min(imgs.length - 1, Math.floor(elapsed / perSlideMs));
+      const p = (elapsed % perSlideMs) / perSlideMs;
+      drawFrame(imgs[idx], p);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+
   document.getElementById("btnNewReview").addEventListener("click", () => {
     openModal(`
       <h2>고객 후기 등록</h2>
@@ -2124,6 +2280,16 @@
       navigator.clipboard.writeText(text)
         .then(() => showToast("초안을 복사했어요!"))
         .catch(() => openDraftCopyModal(text));
+    } else {
+      openDraftCopyModal(text);
+    }
+  });
+
+  document.getElementById("btnCopyShortScript")?.addEventListener("click", () => {
+    const text = (document.getElementById("sfScriptOut")?.value || "").trim();
+    if (!text) return showToast("먼저 '대본·자막 만들기'를 눌러 주세요.");
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(() => showToast("숏폼 대본을 복사했어요!")).catch(() => openDraftCopyModal(text));
     } else {
       openDraftCopyModal(text);
     }
